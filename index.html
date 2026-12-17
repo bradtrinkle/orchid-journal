@@ -178,7 +178,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
      <div><label for="f_water">Water</label><textarea id="f_water"></textarea></div>
      <div><label for="f_fert">Fertilizer</label><textarea id="f_fert"></textarea></div>
     </div>
-    <div><label for="f_rest">Rest – winter</label><textarea id="f_rest"></textarea></div>
+    <div><label for="f_rest">Rest</label><textarea id="f_rest"></textarea></div>
    </fieldset>
    <fieldset><legend>Images / notes</legend>
     <p class="hint">Add as many photos as you like. Tap ★ to make one the cover photo.</p>
@@ -298,7 +298,7 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
  $('dTitle').textContent=o.name||'Orchid';
  const logHTML=k=>{const l=(o[k]||[]).filter(e=>e.date||e.text).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return l.length?`<ul class="log">${l.map(e=>`<li><div class="d">${esc(fmtDate(e.date)||'No date')}</div><div class="prose">${esc(e.text)}</div></li>`).join('')}</ul>`:'<p class="none">Nothing logged yet.</p>'};
- const care=[['Light',o.light],['Water',o.water],['Fertilizer',o.fertilizer],['Rest – winter',o.rest]];
+ const care=[['Light',o.light],['Water',o.water],['Fertilizer',o.fertilizer],['Rest',o.rest]];
  const st=o.status,live=st==='living';
  $('detail').innerHTML=`
   ${ps.length?`<div class="gallery">${ps.map(p=>`<figure><div style="aspect-ratio:4/3" data-full="${esc(p.id)}">${imgSlot(p.thumb)}</div>${(p.caption||p.date)?`<figcaption>${esc([fmtDate(p.date),p.caption].filter(Boolean).join(' · '))}</figcaption>`:''}</figure>`).join('')}</div>`:`<div class="nophoto">No photos yet.${st==='trash'?'':' Tap <b>Edit</b> to add some.'}</div>`}
