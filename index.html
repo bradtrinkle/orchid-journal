@@ -144,6 +144,9 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 .entry button{padding:0;background:var(--grey)}
 @media(max-width:520px){.entry{grid-template-columns:minmax(0,1fr) 44px}.entry textarea{grid-column:1/-1;grid-row:2}}
 .entry textarea{min-height:44px}
+.entry.pest{grid-template-columns:150px minmax(0,1fr) 44px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}.entry.pest .pn{grid-column:1/-1}.entry.pest .pnew{grid-column:2/3}
+@media(max-width:520px){.entry.pest{grid-template-columns:minmax(0,1fr) 44px}.entry.pest select{grid-column:1/-1;grid-row:2}.entry.pest .pnew{grid-column:1/-1;grid-row:3}.entry.pest .pn{grid-row:4}}
+.log .pb{font-weight:700}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px}
 .pe{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .pe img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
@@ -221,6 +224,14 @@ const uid=()=>'O'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return s;return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})};
 const COMMON_GROUPS=['Ascocenda','Brassavola','Brassia','Bulbophyllum','Cattleya','Coelogyne','Cymbidium','Dendrobium','Dracula','Encyclia','Epidendrum','Laelia','Ludisia','Lycaste','Masdevallia','Maxillaria','Miltonia','Miltoniopsis','Neofinetia','Oncidium','Paphiopedilum','Phalaenopsis','Phragmipedium','Pleurothallis','Psychopsis','Rhyncholaeliocattleya','Stanhopea','Tolumnia','Vanda','Zygopetalum'];
+const COMMON_PESTS=['Aphids','Bacterial brown spot','Black rot','Botrytis (petal spots)','Bud blast','Crown rot','Fungus gnats','Fusarium wilt','Leaf spot (fungal)','Mealybugs','Root rot','Scale','Slugs / snails','Soft rot (bacterial)','Spider mites','Sunburn','Thrips','Virus (suspected)','Whiteflies'];
+const PSEP=' — ';
+const splitPest=t=>{t=String(t||'');const i=t.indexOf(PSEP);return i>0&&i<60?{p:t.slice(0,i),n:t.slice(i+PSEP.length)}:{p:'',n:t}};
+const joinPest=(p,n)=>p?(n?p+PSEP+n:p):n;
+function pestList(cur){const used=S.orchids.flatMap(o=>(o.pests||[]).map(e=>splitPest(e.text).p)).filter(Boolean);return[...new Set([...COMMON_PESTS,...used,...(cur?[cur]:[])])].sort((a,b)=>a.localeCompare(b))}
+function pestSelect(cur,id){return `<select class="psel"${id?` id="${id}"`:''} aria-label="Problem"><option value="">Choose the problem…</option>${pestList(cur).map(g=>`<option value="${esc(g)}"${g===cur?' selected':''}>${esc(g)}</option>`).join('')}<option value="__new">+ New…</option></select><input class="pnew hidden" placeholder="Name the problem" aria-label="New problem">`}
+function readPest(box){const s=box.querySelector('.psel');return s.value==='__new'?box.querySelector('.pnew').value.trim():s.value}
+document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('psel')){const inp=e.target.parentElement.querySelector('.pnew');if(e.target.value==='__new'){inp.classList.remove('hidden');inp.focus()}else inp.classList.add('hidden')}});
 const LOGS={blooms:'Blooming details',repots:'Repotting log',pests:'Pests / disease management'};
 const TABNAME={living:'Collection',deceased:'Deceased',trash:'Trash'};
 
@@ -297,7 +308,7 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
  const ps=photosOf(id).sort((a,b)=>(b.id===o.mainPhoto)-(a.id===o.mainPhoto));
  $('dTitle').textContent=o.name||'Orchid';
  const logHTML=k=>{const l=(o[k]||[]).filter(e=>e.date||e.text).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  return l.length?`<ul class="log">${l.map(e=>`<li><div class="d">${esc(fmtDate(e.date)||'No date')}</div><div class="prose">${esc(e.text)}</div></li>`).join('')}</ul>`:'<p class="none">Nothing logged yet.</p>'};
+  return l.length?`<ul class="log">${l.map(e=>{const sp=k==='pests'?splitPest(e.text):{p:'',n:e.text};return `<li><div class="d">${esc(fmtDate(e.date)||'No date')}</div>${sp.p?`<div class="pb">${esc(sp.p)}</div>`:''}${sp.n?`<div class="prose">${esc(sp.n)}</div>`:''}</li>`}).join('')}</ul>`:'<p class="none">Nothing logged yet.</p>'};
  const care=[['Light',o.light],['Water',o.water],['Fertilizer',o.fertilizer],['Rest',o.rest]];
  const st=o.status,live=st==='living';
  $('detail').innerHTML=`
@@ -331,8 +342,8 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
  $('detail').querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>quickLog(o,b.dataset.quick));
 }
 async function quickLog(o,k){
- const v=await dialog(`<h2>${esc(LOGS[k])}</h2><p>${esc(o.name||'')}</p><div class="stack"><div><label for="qd">Date</label><input id="qd" type="date" value="${today()}"></div><div><label for="qt">What happened</label><textarea id="qt"></textarea></div></div><div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Add entry</button></div>`,
-  {collect:()=>({date:$('qd').value,text:$('qt').value.trim()})});
+ const v=await dialog(`<h2>${esc(LOGS[k])}</h2><p>${esc(o.name||'')}</p><div class="stack"><div><label for="qd">Date</label><input id="qd" type="date" value="${today()}"></div>${k==='pests'?`<div id="qpbox"><label for="qp">Problem</label>${pestSelect('','qp')}</div>`:''}<div><label for="qt">${k==='pests'?'What I did / notes':'What happened'}</label><textarea id="qt"></textarea></div></div><div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Add entry</button></div>`,
+  {collect:()=>({date:$('qd').value,text:k==='pests'?joinPest(readPest($('qpbox')),$('qt').value.trim()):$('qt').value.trim()})});
  if(!v||(!v.text&&!v.date))return;
  const n={...o,[k]:[...(o[k]||[]),v]};
  try{const saved=await busy('Saving…',()=>api('saveOrchid',n));upsert(saved);openDetail(o.id);toast('Entry added')}catch(e){toast(failMsg(e),5000)}
@@ -369,8 +380,9 @@ function buildGroupSelect(cur){
  sel.innerHTML='<option value="">Choose a group…</option>'+all.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')+'<option value="__new">+ New group…</option>';
  sel.value=cur;$('f_group').value=cur;$('f_group').classList.add('hidden');
 }
-function renderLog(k,list){$('log_'+k).innerHTML=list.map((e,i)=>`<div class="entry" data-i="${i}"><input type="date" aria-label="Date" value="${esc(e.date||'')}"><textarea aria-label="Entry" rows="2">${esc(e.text||'')}</textarea><button type="button" aria-label="Remove entry" data-rm="${k}">✕</button></div>`).join('')}
-function readLog(k){return[...$('log_'+k).querySelectorAll('.entry')].map(r=>({date:r.querySelector('input').value,text:r.querySelector('textarea').value.trim()}))}
+function renderLog(k,list){if(k==='pests'){$('log_pests').innerHTML=list.map((e,i)=>{const sp=splitPest(e.text);return `<div class="entry pest" data-i="${i}"><input type="date" aria-label="Date" value="${esc(e.date||'')}">${pestSelect(sp.p)}<button type="button" aria-label="Remove entry" data-rm="pests">✕</button><textarea class="pn" aria-label="What I did / notes" placeholder="What I did / notes" rows="2">${esc(sp.n)}</textarea></div>`}).join('');return}
+ $('log_'+k).innerHTML=list.map((e,i)=>`<div class="entry" data-i="${i}"><input type="date" aria-label="Date" value="${esc(e.date||'')}"><textarea aria-label="Entry" rows="2">${esc(e.text||'')}</textarea><button type="button" aria-label="Remove entry" data-rm="${k}">✕</button></div>`).join('')}
+function readLog(k){return[...$('log_'+k).querySelectorAll('.entry')].map(r=>({date:r.querySelector('input[type=date]').value,text:k==='pests'?joinPest(readPest(r),r.querySelector('textarea').value.trim()):r.querySelector('textarea').value.trim()}))}
 function renderPhotos(){
  const mainId=E.o.mainPhoto||(E.photos[0]&&E.photos[0].id);
  $('ePhotos').innerHTML=E.photos.map(p=>`<div class="pe ${p.id===mainId?'main':''}" data-pid="${esc(p.id)}"><div style="aspect-ratio:1">${p.localThumb?`<img src="${p.localThumb}" alt="">`:imgSlot(p.thumb)}</div><div class="in"><input placeholder="Caption" value="${esc(p.caption||'')}" data-cap aria-label="Caption"><input type="date" value="${esc(p.date||'')}" data-pdate aria-label="Photo date"><div class="bt"><button type="button" data-main>★ Cover</button><button type="button" data-prm>Remove</button></div></div></div>`).join('');
