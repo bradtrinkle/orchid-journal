@@ -71,7 +71,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
  <div class="wrap">
   <div class="top">
    <div><h1>Orchid Journal <small style="display:inline;font-size:16px">practice</small></h1><small id="sub">Loading…</small></div>
-   <button class="menu" id="menuBtn">Spreadsheet</button>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="menu" id="printBtn">Print</button><button class="menu" id="menuBtn">Spreadsheet</button></div>
   </div>
   <div class="tabs" role="tablist">
    <button role="tab" id="tabLiving" aria-selected="true">Collection</button>
@@ -211,6 +211,36 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 .lnk{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1.5px solid var(--line);color:inherit;text-decoration:none;font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:30;font-weight:600;max-width:90vw}
 </style>
+<style>
+#pv{display:none;background:#fff;color:#111;min-height:100vh;color-scheme:light}
+body.pv-open>*:not(#pv):not(.ov):not(.busy):not(.toast){display:none!important}
+body.pv-open{background:#fff}
+body.pv-open #pv{display:block}
+.pvbar{position:sticky;top:0;z-index:5;background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 16px 8px;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.pvbar button{background:rgba(255,255,255,.16);color:#fff}.pvbar button.primary{background:var(--pink)}
+.pvdoc{max-width:820px;margin:0 auto;padding:22px 16px 60px;font:14px/1.45 "Source Sans 3",system-ui,sans-serif;color:#111}
+.pvdoc h1{font-size:28px;margin:0;color:#3d1a40}.pvdoc .sub{color:#555;margin:4px 0 18px}
+.pvdoc h2.grp{font-size:20px;color:#5b2a5e;border-bottom:2px solid #5b2a5e;margin:22px 0 10px;padding-bottom:3px;break-after:avoid;page-break-after:avoid}
+.po{break-inside:avoid;page-break-inside:avoid;border:1px solid #ddd;border-radius:8px;padding:12px;margin:0 0 12px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px}
+.po.np{grid-template-columns:minmax(0,1fr)}
+.po>img{width:110px;height:110px;object-fit:cover;border-radius:6px}
+.po h3,.pone h2{font-family:"Playfair Display",Georgia,serif;font-size:19px;margin:0;color:#111}
+.po .g,.pone .g{color:#a3215f;font-weight:700;font-size:13px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px;margin:6px 0}
+.kv div b,.ps b{display:block;font-size:11px;color:#666;font-weight:700;text-transform:none}
+.ps{margin:6px 0 0}.ps div{white-space:pre-wrap}
+.pvdoc table{width:100%;border-collapse:collapse;font-size:13px}.pvdoc th,.pvdoc td{text-align:left;border-bottom:1px solid #ddd;padding:6px;vertical-align:top}.pvdoc th{color:#555;font-size:12px}
+.pvdoc tr{break-inside:avoid;page-break-inside:avoid}
+.pone h2{font-size:30px;margin:2px 0 6px}
+.pgal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.pgal figure{margin:0;break-inside:avoid;page-break-inside:avoid}.pgal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}.pgal figcaption{font-size:12px;color:#555;margin-top:3px}
+.plog{margin:4px 0 0;padding:0;list-style:none}.plog li{margin:0 0 4px}.plog .d{font-weight:700;color:#a3215f;margin-right:6px}
+.pfoot{color:#888;font-size:11px;margin-top:20px}
+@media print{body.pv-open #pv .pvbar,body.pv-open .toast,body.pv-open .busy,body.pv-open .ov{display:none!important}.pvdoc{padding:0;max-width:none}html,body{background:#fff!important}@page{margin:12mm}}
+.radio{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;color:var(--ink);margin:0}
+.radio input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+</style>
+<div id="pv"><div class="pvbar"><button id="pvClose">‹ Done</button><span style="font-weight:700">Print preview</span><button class="primary" id="pvPrint">Print</button></div><div class="pvdoc" id="pvdoc"></div></div>
 <div class="ov hidden" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast hidden" id="toast"></div>
 <div class="busy hidden" id="busy"><div id="busyMsg">Saving…</div></div>
@@ -326,6 +356,7 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
    ${st==='trash'?'<button class="primary" id="aUntrash">Restore</button>':'<button class="primary" id="aEdit">Edit</button>'}
    ${st==='living'?'<button class="ghost" id="aDead">Move to Deceased</button>':''}
    ${st==='deceased'?'<button class="ghost" id="aRestore">Restore to collection</button>':''}
+   <button class="ghost" id="aPrint">Print</button>
    ${st!=='trash'?'<button class="danger" id="aTrash">Move to Trash</button>':''}
   </div>`;
  $('dEdit').classList.toggle('hidden',st==='trash');
@@ -337,7 +368,7 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
  const on=(i,f)=>{const b=$(i);if(b)b.onclick=f};
  on('aEdit',()=>openEdit(id));$('dEdit').onclick=()=>openEdit(id);
  on('aDead',()=>markDeceased(o));on('aRestore',()=>moveTo(o,'living','Restore to collection?',`${o.name||'This orchid'} will move back to the Collection.`,'Restore'));
- on('aTrash',()=>moveTo(o,'trash','Move to Trash?',`${o.name||'This orchid'} will move to the Trash tab with everything about it. Nothing is erased, and you can restore it any time.`,'Move to Trash','danger'));
+ on('aPrint',()=>printOne(o));on('aTrash',()=>moveTo(o,'trash','Move to Trash?',`${o.name||'This orchid'} will move to the Trash tab with everything about it. Nothing is erased, and you can restore it any time.`,'Move to Trash','danger'));
  on('aUntrash',()=>moveTo(o,(o.prevStatus==='Deceased')?'deceased':'living'));
  $('detail').querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>quickLog(o,b.dataset.quick));
 }
@@ -433,6 +464,67 @@ async function menu(){
 }
 document.addEventListener('click',async e=>{if(e.target.id==='bkNow'){try{await busy('Copying…',()=>api('backupNow'));toast('Backup copy saved to Google Drive')}catch(err){toast(failMsg(err),5000)}}},true);
 
+/* ---------- printing ---------- */
+const sortByName=(a,b)=>(a.name||'').localeCompare(b.name||'');
+const field=(k,v)=>v?`<div><b>${k}</b>${esc(v)}</div>`:'';
+function logPrint(o,k){const l=(o[k]||[]).filter(e=>e.date||e.text).sort((a,b)=>(a.date||'').localeCompare(b.date||''));if(!l.length)return'';
+ return `<div class="ps"><b>${LOGS[k]}</b><ul class="plog">${l.map(e=>`<li><span class="d">${esc(fmtDate(e.date)||'No date')}</span>${esc(e.text)}</li>`).join('')}</ul></div>`}
+function bodyPrint(o){
+ return `<div class="kv">${field('Origin (where I got it)',o.origin)}${field('Price',o.price)}${field('Date',fmtDate(o.acquired))}${o.status==='deceased'?field('Date died',fmtDate(o.diedDate)):''}</div>
+ <div class="kv">${field('Light',o.light)}${field('Water',o.water)}${field('Fertilizer',o.fertilizer)}${field('Rest',o.rest)}</div>
+ ${o.diedCause?`<div class="ps"><b>What happened</b><div>${esc(o.diedCause)}</div></div>`:''}
+ ${logPrint(o,'blooms')}${logPrint(o,'repots')}${logPrint(o,'pests')}
+ ${o.notes?`<div class="ps"><b>Notes</b><div>${esc(o.notes)}</div></div>`:''}`}
+async function ensureImgs(ids){const need=[...new Set(ids.filter(id=>id&&!img.get(id)))];
+ for(let i=0;i<need.length;i+=8){$('busyMsg').textContent=`Getting photos ${Math.min(i+8,need.length)} of ${need.length}…`;
+  const got=await api('getImages',need.slice(i,i+8));Object.entries(got).forEach(([k,v])=>v&&img.set(k,v))}}
+function openPrint(html){$('pvdoc').innerHTML=html+`<div class="pfoot">Printed from Orchid Journal on ${esc(new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}))}</div>`;document.body.classList.add('pv-open');window.scrollTo(0,0)}
+async function printMenu(){
+ const groups=[...new Set(S.orchids.filter(o=>o.status==='living').map(o=>(o.group||'').trim()||'No group'))].sort((a,b)=>a.localeCompare(b));
+ const v=await dialog(`<h2>Print</h2><p>Choose what to print. You'll see a preview first.</p>
+  <div class="stack">
+   <label class="radio"><input type="radio" name="pw" value="all" checked> All orchids, by group</label>
+   <label class="radio"><input type="radio" name="pw" value="group"> One group</label>
+   <select id="pg" aria-label="Group">${groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')||'<option value="">No groups yet</option>'}</select>
+   <label class="radio"><input type="radio" name="pw" value="dead"> Deceased orchids</label>
+   <div><label for="pl">Layout</label><select id="pl"><option value="full">Full details for each orchid</option><option value="list">Short list (one line each)</option></select></div>
+   <label class="radio"><input type="checkbox" id="pph" checked> Include the cover photo</label>
+  </div>
+  <div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Preview</button></div>`,
+  {collect:()=>({what:document.querySelector('input[name=pw]:checked').value,group:$('pg').value,layout:$('pl').value,photos:$('pph').checked})});
+ if(!v)return;
+ let list=S.orchids.filter(o=>o.status===(v.what==='dead'?'deceased':'living'));
+ if(v.what==='group')list=list.filter(o=>((o.group||'').trim()||'No group')===v.group);
+ if(!list.length){toast('Nothing to print there yet');return}
+ const title=v.what==='dead'?'Deceased orchids':v.what==='group'?v.group:'Orchid collection';
+ const byG={};list.forEach(o=>{(byG[(o.group||'').trim()||'No group']??=[]).push(o)});
+ const gnames=Object.keys(byG).sort((a,b)=>a==='No group'?1:b==='No group'?-1:a.localeCompare(b));
+ const photos=v.photos&&v.layout==='full';
+ try{
+  if(photos)await busy('Preparing…',()=>ensureImgs(list.map(o=>{const c=coverOf(o);return c&&c.thumb})));
+  let html=`<h1>${esc(title)}</h1><div class="sub">${list.length} orchid${list.length>1?'s':''}${v.what!=='group'?` · ${gnames.length} group${gnames.length>1?'s':''}`:''}</div>`;
+  for(const g of gnames){const os=byG[g].sort(sortByName);
+   if(v.what!=='group')html+=`<h2 class="grp">${esc(g)} <span style="font-weight:400;color:#777;font-size:14px">(${os.length})</span></h2>`;
+   if(v.layout==='list'){
+    html+=`<table><thead><tr><th>Name</th><th>Origin</th><th>Date</th><th>Price</th><th>${v.what==='dead'?'Died':'Last bloom'}</th></tr></thead><tbody>${os.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${esc(o.origin)}</td><td>${esc(fmtDate(o.acquired))}</td><td>${esc(o.price)}</td><td>${esc(fmtDate(v.what==='dead'?o.diedDate:lastBloom(o)))}</td></tr>`).join('')}</tbody></table>`;
+   }else{
+    html+=os.map(o=>{const c=photos&&coverOf(o);const u=c&&img.get(c.thumb);
+     return `<div class="po ${u?'':'np'}">${u?`<img src="${u}" alt="">`:''}<div><h3>${esc(o.name||'Unnamed orchid')}</h3>${bodyPrint(o)}</div></div>`}).join('');
+   }
+  }
+  openPrint(html);
+ }catch(e){toast(failMsg(e).replace('Not saved','Could not prepare'),5000)}
+}
+async function printOne(o){
+ const ps=photosOf(o.id).sort((a,b)=>(b.id===o.mainPhoto)-(a.id===o.mainPhoto));
+ try{
+  if(ps.length)await busy('Preparing…',()=>ensureImgs(ps.map(p=>p.id)));
+  openPrint(`<div class="pone">${o.group?`<div class="g">${esc(o.group)}</div>`:''}<h2>${esc(o.name||'Unnamed orchid')}</h2>${o.status!=='living'?`<div class="sub">${TABNAME[o.status]}</div>`:''}
+   ${ps.length?`<div class="pgal">${ps.map(p=>{const u=img.get(p.id)||img.get(p.thumb);return u?`<figure><img src="${u}" alt="">${(p.caption||p.date)?`<figcaption>${esc([fmtDate(p.date),p.caption].filter(Boolean).join(' · '))}</figcaption>`:''}</figure>`:''}).join('')}</div>`:''}
+   ${bodyPrint(o)}</div>`);
+ }catch(e){toast(failMsg(e).replace('Not saved','Could not prepare'),5000)}
+}
+
 /* ---------- events ---------- */
 $('tabLiving').onclick=()=>{S.tab='living';renderList()};
 $('tabDead').onclick=()=>{S.tab='deceased';renderList()};
@@ -442,6 +534,9 @@ $('fGroup').onchange=e=>{S.group=e.target.value;renderList()};
 $('fSort').onchange=e=>{S.sort=e.target.value;renderList()};
 $('addBtn').onclick=()=>openEdit(null);
 $('menuBtn').onclick=menu;
+$('printBtn').onclick=printMenu;
+$('pvClose').onclick=()=>{document.body.classList.remove('pv-open');window.scrollTo(0,0)};
+$('pvPrint').onclick=()=>{try{window.print()}catch(e){toast('Use the Share button, then Print')}};
 $('grid').onclick=e=>{const c=e.target.closest('.card');if(c)openDetail(c.dataset.id)};
 $('dBack').onclick=backToList;
 $('eCancel').onclick=$('eCancel2').onclick=cancelEdit;
