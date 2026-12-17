@@ -163,7 +163,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
   <form class="form" id="form" autocomplete="off">
    <fieldset><legend>The plant</legend>
     <div class="row">
-     <div><label for="f_group">Group</label><input id="f_group" list="groups" placeholder="e.g. Phalaenopsis"></div>
+     <div><label for="f_group_sel">Group</label><select id="f_group_sel"></select><input id="f_group" class="hidden" placeholder="Type the new group name" style="margin-top:8px"></div>
      <div><label for="f_name">Name</label><input id="f_name" required placeholder="Variety, hybrid or nickname"></div>
     </div>
     <div class="row">
@@ -220,13 +220,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>'O'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return s;return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})};
+const COMMON_GROUPS=['Ascocenda','Brassavola','Brassia','Bulbophyllum','Cattleya','Coelogyne','Cymbidium','Dendrobium','Dracula','Encyclia','Epidendrum','Laelia','Ludisia','Lycaste','Masdevallia','Maxillaria','Miltonia','Miltoniopsis','Neofinetia','Oncidium','Paphiopedilum','Phalaenopsis','Phragmipedium','Pleurothallis','Psychopsis','Rhyncholaeliocattleya','Stanhopea','Tolumnia','Vanda','Zygopetalum'];
 const LOGS={blooms:'Blooming details',repots:'Repotting log',pests:'Pests / disease management'};
 const TABNAME={living:'Collection',deceased:'Deceased',trash:'Trash'};
 
 /* ---------- server calls ---------- */
 // Where the data lives: the Google Apps Script web app in the owner's Google account.
 const API_URL='https://script.google.com/macros/s/AKfycbwYtX-fxOWnCQ93woH6q4SG2GQu5mWpAeAPb17m-WvaChK44U9riUeg9pJAM4YgQxiL/exec';
-const KEY_NAME='orchid-journal-passphrase';
+const KEY_NAME='orchid-journal-passphrase:'+API_URL;
 const getKey=()=>{try{return localStorage.getItem(KEY_NAME)||''}catch(e){return ''}};
 const setKey=v=>{try{v?localStorage.setItem(KEY_NAME,v):localStorage.removeItem(KEY_NAME)}catch(e){}};
 async function api(fn,...args){
@@ -357,8 +358,16 @@ function openEdit(id){
  E={o,isNew:!base,photos:base?photosOf(id).map(p=>({...p})):[],removed:[]};
  $('eTitle').textContent=base?'Edit '+(o.name||'orchid'):'New orchid';
  for(const[k,f]of Object.entries(FIELDS))$(f).value=o[k]??'';
+ buildGroupSelect(o.group||'');
  for(const k of Object.keys(LOGS))renderLog(k,o[k]||[]);
  renderPhotos();show('editView');
+}
+function buildGroupSelect(cur){
+ const used=S.orchids.map(o=>(o.group||'').trim()).filter(Boolean);
+ const all=[...new Set([...COMMON_GROUPS,...used,...(cur?[cur]:[])])].sort((a,b)=>a.localeCompare(b));
+ const sel=$('f_group_sel');
+ sel.innerHTML='<option value="">Choose a group…</option>'+all.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')+'<option value="__new">+ New group…</option>';
+ sel.value=cur;$('f_group').value=cur;$('f_group').classList.add('hidden');
 }
 function renderLog(k,list){$('log_'+k).innerHTML=list.map((e,i)=>`<div class="entry" data-i="${i}"><input type="date" aria-label="Date" value="${esc(e.date||'')}"><textarea aria-label="Entry" rows="2">${esc(e.text||'')}</textarea><button type="button" aria-label="Remove entry" data-rm="${k}">✕</button></div>`).join('')}
 function readLog(k){return[...$('log_'+k).querySelectorAll('.entry')].map(r=>({date:r.querySelector('input').value,text:r.querySelector('textarea').value.trim()}))}
@@ -426,6 +435,7 @@ $('dBack').onclick=backToList;
 $('eCancel').onclick=$('eCancel2').onclick=cancelEdit;
 $('eSave').onclick=$('eSaveTop').onclick=saveEdit;
 $('form').onsubmit=e=>{e.preventDefault();saveEdit()};
+$('f_group_sel').onchange=e=>{const v=e.target.value,inp=$('f_group');if(v==='__new'){inp.value='';inp.classList.remove('hidden');inp.focus()}else{inp.value=v;inp.classList.add('hidden')}};
 $('addPhotosBtn').onclick=()=>$('photoInput').click();
 $('photoInput').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length){toast('Adding photos…');await addPhotos(fs)}};
 $('form').addEventListener('click',e=>{
