@@ -357,7 +357,7 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
   <section class="sec"><h3>Blooming details ${live?'<button class="ghost" data-quick="blooms">+ Log bloom</button>':''}</h3>${logHTML('blooms')}</section>
   <section class="sec"><h3>Repotting log ${live?'<button class="ghost" data-quick="repots">+ Log repot</button>':''}</h3>${logHTML('repots')}</section>
   <section class="sec"><h3>Pests / disease management ${live?'<button class="ghost" data-quick="pests">+ Log</button>':''}</h3>${logHTML('pests')}</section>
-  <section class="sec"><h3>Notes</h3>${o.notes?`<p class="prose">${esc(o.notes)}</p>`:'<p class="none">No notes.</p>'}</section>
+  <section class="sec"><h3>Notes ${st!=='trash'?`<button class="ghost" id="aNotes">${o.notes?'Edit notes':'+ Add notes'}</button>`:''}</h3>${o.notes?`<p class="prose">${esc(o.notes)}</p>`:`<p class="none">No notes yet.${st!=='trash'?' Tap <b>+ Add notes</b>.':''}</p>`}</section>
   <div class="actions">
    ${st==='trash'?'<button class="primary" id="aUntrash">Restore</button>':'<button class="primary" id="aEdit">Edit</button>'}
    ${st!=='trash'?'<button class="ghost" id="aShare">Share</button>':''}
@@ -378,6 +378,13 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
  on('aPrint',()=>printOne(o));on('aTrash',()=>trashTwoStep(o));
  on('aUntrash',()=>moveTo(o,STATUS_OF[o.prevStatus]||'living'));on('aShare',()=>shareOrchid(o));on('aGone',()=>markGone(o));
  $('detail').querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>quickLog(o,b.dataset.quick));
+ on('aNotes',()=>editNotes(o));
+}
+async function editNotes(o){
+ const pr=dialog(`<h2>Notes</h2><p>${esc(o.name||'')}</p><div class="stack"><textarea id="nt" style="min-height:200px">${esc(o.notes||'')}</textarea><button class="ghost" id="ntDate" type="button">+ Start a new note with today's date</button></div><div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Save notes</button></div>`,{collect:()=>$('nt').value.trim()});
+ $('ntDate').onclick=()=>{const t=$('nt');const d=new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});t.value=(t.value.trim()?t.value.trim()+'\n\n':'')+d+': ';t.focus();t.setSelectionRange(t.value.length,t.value.length)};
+ const v=await pr;if(v===null||v===undefined||v===(o.notes||''))return;
+ try{const saved=await busy('Saving…',()=>api('saveOrchid',{...o,notes:v}));upsert(saved);openDetail(o.id);toast('Notes saved')}catch(e){toast(failMsg(e),5000)}
 }
 async function quickLog(o,k){
  const v=await dialog(`<h2>${esc(LOGS[k])}</h2><p>${esc(o.name||'')}</p><div class="stack"><div><label for="qd">Date</label><input id="qd" type="date" value="${today()}"></div>${k==='pests'?`<div id="qpbox"><label for="qp">Problem</label>${pestSelect('','qp')}</div>`:''}<div><label for="qt">${k==='pests'?'What I did / notes':'What happened'}</label><textarea id="qt"></textarea></div></div><div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Add entry</button></div>`,
@@ -533,7 +540,7 @@ const HELP=[
   <li>Give a photo a caption or date in the boxes under it. <b>Remove</b> takes a photo off the orchid; the picture itself is kept in the Google Drive photos folder.</li></ul>`],
  ['logs','Blooms, repotting, pests and notes',`<ul><li>On an orchid's page, the <b>+ Log bloom</b>, <b>+ Log repot</b> and <b>+ Log</b> buttons add a dated entry in a couple of taps.</li>
   <li>For pests and disease, choose the <b>Problem</b> from the list (or <b>+ New…</b>) and write what you did in the box.</li>
-  <li>To change or remove past entries, tap <b>Edit</b>.</li></ul>`],
+  <li><b>Notes:</b> tap <b>+ Add notes</b> (or <b>Edit notes</b>) in the Notes section of the orchid's page. <b>+ Start a new note with today's date</b> adds a dated line.</li><li>To change or remove past entries, tap <b>Edit</b>.</li></ul>`],
  ['find','Finding orchids',`<ul><li>Type in the <b>search box</b> to find any word: a name, a group, where you got it, a pest, something in the notes.</li><li>Use <b>All groups</b> to show one group, and <b>Sort</b> to change the order.</li>
   <li>The tabs across the top hold <b>Collection</b>, <b>Deceased</b>, <b>Sold / Gifted</b> and <b>Trash</b>.</li></ul>`],
  ['status','When an orchid dies, is sold or given away',`<ul><li><b>Move to Deceased:</b> on the orchid's page. Add the date and what happened. Everything about it is kept on the Deceased tab.</li>
