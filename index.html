@@ -465,6 +465,11 @@ async function menu(){
 document.addEventListener('click',async e=>{if(e.target.id==='bkNow'){try{await busy('Copying…',()=>api('backupNow'));toast('Backup copy saved to Google Drive')}catch(err){toast(failMsg(err),5000)}}},true);
 
 /* ---------- printing ---------- */
+function currentView(){let list=S.orchids.filter(o=>o.status===S.tab);
+ if(S.group)list=list.filter(o=>(o.group||'').trim()===S.group);
+ const words=S.q.toLowerCase().split(/\s+/).filter(Boolean);
+ if(words.length)list=list.filter(o=>{const t=searchText(o);return words.every(x=>t.includes(x))});
+ return list}
 const sortByName=(a,b)=>(a.name||'').localeCompare(b.name||'');
 const field=(k,v)=>v?`<div><b>${k}</b>${esc(v)}</div>`:'';
 function logPrint(o,k){const l=(o[k]||[]).filter(e=>e.date||e.text).sort((a,b)=>(a.date||'').localeCompare(b.date||''));if(!l.length)return'';
@@ -487,29 +492,42 @@ async function printMenu(){
    <label class="radio"><input type="radio" name="pw" value="group"> One group</label>
    <select id="pg" aria-label="Group">${groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')||'<option value="">No groups yet</option>'}</select>
    <label class="radio"><input type="radio" name="pw" value="dead"> Deceased orchids</label>
+   <label class="radio"><input type="radio" name="pw" value="view"> Just what's on my screen now (current tab, search and filter)</label>
+   <div><label for="po">Sort by</label><select id="po"><option value="group">Group (with a heading for each group)</option><option value="name">Name A–Z</option><option value="acqNew">Date acquired, newest first</option><option value="acqOld">Date acquired, oldest first</option><option value="bloom">Most recent bloom first</option><option value="origin">Where I got it</option><option value="price">Price, highest first</option><option value="died">Date died, most recent first</option></select></div>
    <div><label for="pl">Layout</label><select id="pl"><option value="full">Full details for each orchid</option><option value="list">Short list (one line each)</option></select></div>
    <label class="radio"><input type="checkbox" id="pph" checked> Include the cover photo</label>
   </div>
   <div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Preview</button></div>`,
-  {collect:()=>({what:document.querySelector('input[name=pw]:checked').value,group:$('pg').value,layout:$('pl').value,photos:$('pph').checked})});
+  {collect:()=>({what:document.querySelector('input[name=pw]:checked').value,group:$('pg').value,order:$('po').value,layout:$('pl').value,photos:$('pph').checked})});
  if(!v)return;
- let list=S.orchids.filter(o=>o.status===(v.what==='dead'?'deceased':'living'));
- if(v.what==='group')list=list.filter(o=>((o.group||'').trim()||'No group')===v.group);
+ let list;
+ if(v.what==='view'){list=currentView()}
+ else{list=S.orchids.filter(o=>o.status===(v.what==='dead'?'deceased':'living'));
+  if(v.what==='group')list=list.filter(o=>((o.group||'').trim()||'No group')===v.group)}
  if(!list.length){toast('Nothing to print there yet');return}
- const title=v.what==='dead'?'Deceased orchids':v.what==='group'?v.group:'Orchid collection';
- const byG={};list.forEach(o=>{(byG[(o.group||'').trim()||'No group']??=[]).push(o)});
- const gnames=Object.keys(byG).sort((a,b)=>a==='No group'?1:b==='No group'?-1:a.localeCompare(b));
+ const dead=v.what==='dead'||(v.what==='view'&&S.tab==='deceased');
+ const title=v.what==='view'?(S.q||S.group?`${TABNAME[S.tab]}: ${[S.group,S.q&&('“'+S.q+'”')].filter(Boolean).join(', ')}`:TABNAME[S.tab]):dead?'Deceased orchids':v.what==='group'?v.group:'Orchid collection';
+ const num=s=>{const n=parseFloat(String(s||'').replace(/[^0-9.]/g,''));return isNaN(n)?-1:n};
+ const cmp={name:sortByName,acqNew:(a,b)=>(b.acquired||'').localeCompare(a.acquired||'')||sortByName(a,b),acqOld:(a,b)=>(a.acquired||'9').localeCompare(b.acquired||'9')||sortByName(a,b),
+  bloom:(a,b)=>lastBloom(b).localeCompare(lastBloom(a))||sortByName(a,b),origin:(a,b)=>(a.origin||'~').localeCompare(b.origin||'~')||sortByName(a,b),
+  price:(a,b)=>num(b.price)-num(a.price)||sortByName(a,b),died:(a,b)=>(b.diedDate||'').localeCompare(a.diedDate||'')||sortByName(a,b),group:sortByName};
+ const sections=[];
+ if(v.order==='group'&&v.what!=='group'){const byG={};list.forEach(o=>{(byG[(o.group||'').trim()||'No group']??=[]).push(o)});
+  Object.keys(byG).sort((a,b)=>a==='No group'?1:b==='No group'?-1:a.localeCompare(b)).forEach(g=>sections.push([g,byG[g].sort(sortByName)]))}
+ else sections.push([null,[...list].sort(cmp[v.order]||sortByName)]);
  const photos=v.photos&&v.layout==='full';
+ const sortLabel={group:'by group',name:'by name',acqNew:'newest acquired first',acqOld:'oldest acquired first',bloom:'most recent bloom first',origin:'by where I got it',price:'highest price first',died:'most recent death first'}[v.order];
  try{
   if(photos)await busy('Preparing…',()=>ensureImgs(list.map(o=>{const c=coverOf(o);return c&&c.thumb})));
-  let html=`<h1>${esc(title)}</h1><div class="sub">${list.length} orchid${list.length>1?'s':''}${v.what!=='group'?` · ${gnames.length} group${gnames.length>1?'s':''}`:''}</div>`;
-  for(const g of gnames){const os=byG[g].sort(sortByName);
-   if(v.what!=='group')html+=`<h2 class="grp">${esc(g)} <span style="font-weight:400;color:#777;font-size:14px">(${os.length})</span></h2>`;
+  let html=`<h1>${esc(title)}</h1><div class="sub">${list.length} orchid${list.length>1?'s':''} · sorted ${esc(sortLabel)}</div>`;
+  const showGroupCol=v.order!=='group'&&v.what!=='group';
+  for(const [g,os] of sections){
+   if(g)html+=`<h2 class="grp">${esc(g)} <span style="font-weight:400;color:#777;font-size:14px">(${os.length})</span></h2>`;
    if(v.layout==='list'){
-    html+=`<table><thead><tr><th>Name</th><th>Origin</th><th>Date</th><th>Price</th><th>${v.what==='dead'?'Died':'Last bloom'}</th></tr></thead><tbody>${os.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${esc(o.origin)}</td><td>${esc(fmtDate(o.acquired))}</td><td>${esc(o.price)}</td><td>${esc(fmtDate(v.what==='dead'?o.diedDate:lastBloom(o)))}</td></tr>`).join('')}</tbody></table>`;
+    html+=`<table><thead><tr><th>Name</th>${showGroupCol?'<th>Group</th>':''}<th>Where I got it</th><th>Date</th><th>Price</th><th>${dead?'Died':'Last bloom'}</th></tr></thead><tbody>${os.map(o=>`<tr><td><b>${esc(o.name)}</b></td>${showGroupCol?`<td>${esc(o.group)}</td>`:''}<td>${esc(o.origin)}</td><td>${esc(fmtDate(o.acquired))}</td><td>${esc(o.price)}</td><td>${esc(fmtDate(dead?o.diedDate:lastBloom(o)))}</td></tr>`).join('')}</tbody></table>`;
    }else{
     html+=os.map(o=>{const c=photos&&coverOf(o);const u=c&&img.get(c.thumb);
-     return `<div class="po ${u?'':'np'}">${u?`<img src="${u}" alt="">`:''}<div><h3>${esc(o.name||'Unnamed orchid')}</h3>${bodyPrint(o)}</div></div>`}).join('');
+     return `<div class="po ${u?'':'np'}">${u?`<img src="${u}" alt="">`:''}<div>${showGroupCol&&o.group?`<div class="g">${esc(o.group)}</div>`:''}<h3>${esc(o.name||'Unnamed orchid')}</h3>${bodyPrint(o)}</div></div>`}).join('');
    }
   }
   openPrint(html);
