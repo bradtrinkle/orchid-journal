@@ -237,7 +237,7 @@ const TABNAME={living:'Collection',deceased:'Deceased',trash:'Trash'};
 
 /* ---------- server calls ---------- */
 // Where the data lives: the Google Apps Script web app in the owner's Google account.
-const API_URL='https://script.google.com/macros/s/AKfycbwYtX-fxOWnCQ93woH6q4SG2GQu5mWpAeAPb17m-WvaChK44U9riUeg9pJAM4YgQxiL/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbxrH36cEy49nmzB0FqUzMkpohBEw8Czv2oOgm6-RrfhALadaRVcxsWEHzb4G0sgvx7h/exec';
 const KEY_NAME='orchid-journal-passphrase:'+API_URL;
 const getKey=()=>{try{return localStorage.getItem(KEY_NAME)||''}catch(e){return ''}};
 const setKey=v=>{try{v?localStorage.setItem(KEY_NAME,v):localStorage.removeItem(KEY_NAME)}catch(e){}};
