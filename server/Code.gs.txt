@@ -10,14 +10,14 @@ const PHOTO_TAB = 'Photos';
 
 // app field -> spreadsheet column header
 const COLS = {
-  id: 'ID', group: 'Group', name: 'Name', origin: 'Origin (where I got it)', price: 'Price',
-  acquired: 'Date', light: 'Light', water: 'Water', fertilizer: 'Fertilizer', rest: '__REST__',
+  id: 'ID', group: 'Group', section: 'Section', name: 'Name', origin: 'Origin (where I got it)', price: 'Price',
+  acquired: 'Date', light: 'Light', water: 'Water', fertilizer: 'Fertilizer', rest: '__REST__', temperature: 'Temperature',
   blooms: 'Blooming details', repots: 'Repotting log', pests: 'Pests / disease management',
-  notes: 'Notes', mainPhoto: 'Cover photo ID', created: 'Created', updated: 'Last updated',
+  awards: 'Awards', notes: 'Notes', mainPhoto: 'Cover photo ID', created: 'Created', updated: 'Last updated',
   diedDate: 'Date died', diedCause: 'What happened', prevStatus: 'Was in', deletedOn: 'Moved to Trash',
   goneDate: 'Date it left', goneHow: 'Sold or gift', goneTo: 'Went to', gonePrice: 'Sale price', goneNote: 'Notes about the new home'
 };
-const BASE_FIELDS = ['id','name','group','origin','price','acquired','light','water','fertilizer','rest','blooms','repots','pests','notes'];
+const BASE_FIELDS = ['id','name','group','section','origin','price','acquired','light','water','fertilizer','temperature','rest','blooms','repots','pests','awards','notes'];
 const TAIL_FIELDS = ['mainPhoto','created','updated'];
 const FIELDS_BY_TAB = {
   living:   BASE_FIELDS.concat(TAIL_FIELDS),
@@ -58,7 +58,7 @@ function setup() {
   Logger.log('Photos folder: ' + info.photosUrl);
 }
 
-const SETUP_VERSION = '2';  // bump when tabs or columns are added
+const SETUP_VERSION = '3';  // bump when tabs or columns are added
 
 function ready_() {
   const props = PropertiesService.getScriptProperties();
