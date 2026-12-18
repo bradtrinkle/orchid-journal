@@ -103,7 +103,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 
 <style>
 .bar{position:sticky;top:0;z-index:5;background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 0 8px}
-.bar .wrap{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.bar .wrap{display:flex;align-items:center;gap:10px;justify-content:flex-start}.bar .t{flex:1;text-align:right;padding-right:4px}
 .bar button{background:rgba(255,255,255,.14);color:#fff}
 .bar .t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:16px 0 0;border-radius:16px}
@@ -132,7 +132,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 </style>
 
 <div id="detailView" class="hidden">
- <div class="bar"><div class="wrap"><button id="dBack">‹ Back</button><span class="t" id="dTitle"></span><button id="dEdit">Edit</button></div></div>
+ <div class="bar"><div class="wrap"><button id="dBack">‹ Back</button><button id="dEdit">Edit</button><span class="t" id="dTitle"></span></div></div>
  <main class="wrap" id="detail"></main>
 </div>
 
@@ -162,7 +162,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 </style>
 
 <div id="editView" class="hidden">
- <div class="bar"><div class="wrap"><button id="eCancel">Cancel</button><span class="t" id="eTitle">New orchid</span><button id="eSaveTop">Save</button></div></div>
+ <div class="bar"><div class="wrap"><button id="eCancel">Cancel</button><button id="eSaveTop" style="background:var(--pink)">Save</button><span class="t" id="eTitle">New orchid</span></div></div>
  <main class="wrap">
   <form class="form" id="form" autocomplete="off">
    <fieldset><legend>The plant</legend>
@@ -245,7 +245,7 @@ body.pv-open #pv{display:block}
 </style>
 <div id="hv" class="hidden"><div class="bar"><div class="wrap"><button id="hvClose">‹ Back</button><span class="t">How to use Orchid Journal</span><span style="width:60px"></span></div></div><main class="wrap help" id="helpBody"></main></div>
 <style>.help{max-width:760px;padding-bottom:80px}.help h2{font-size:24px;margin:26px 0 8px;color:var(--ink)}.help h3{font-size:18px;margin:16px 0 4px}.help p,.help li{line-height:1.55}.help ul,.help ol{padding-left:22px;margin:6px 0}.help .upd{color:var(--mute);font-size:14px;margin-top:14px}.help nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.help nav a{border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;color:inherit;text-decoration:none;font-size:15px}.help .tip{background:var(--pinkS);border-radius:12px;padding:10px 14px;margin:10px 0}</style>
-<div id="pv"><div class="pvbar"><button id="pvClose">‹ Done</button><span style="font-weight:700">Print preview</span><button class="primary" id="pvPrint">Print</button></div><div class="pvdoc" id="pvdoc"></div></div>
+<div id="pv"><div class="pvbar"><span style="display:flex;gap:10px"><button id="pvClose">‹ Done</button><button class="primary" id="pvPrint">Print</button></span><span style="font-weight:700">Print preview</span></div><div class="pvdoc" id="pvdoc"></div></div>
 <div class="ov hidden" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast hidden" id="toast"></div>
 <div class="busy hidden" id="busy"><div id="busyMsg">Saving…</div></div>
