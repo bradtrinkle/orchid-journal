@@ -1,0 +1,366 @@
+/**
+ * Orchid Journal — Google Sheets edition.
+ * Everything is stored in one Google Sheet ("Orchid Journal") and one Drive folder
+ * ("Orchid Journal Photos") in the Google account that owns this script.
+ * Nothing in this script ever permanently deletes a record or a photo.
+ */
+
+const TAB = { living: 'Collection', deceased: 'Deceased', gone: 'Sold or given away', trash: 'Trash' };
+const PHOTO_TAB = 'Photos';
+
+// app field -> spreadsheet column header
+const COLS = {
+  id: 'ID', group: 'Group', section: 'Section', name: 'Name', grex: 'Species / grex', cultivar: 'Cultivar', parentage: 'Parentage',
+  location: 'Location', tempRange: 'Temperature range', lightLevel: 'Light level', origin: 'Origin (where I got it)', price: 'Price',
+  acquired: 'Date', light: 'Light', water: 'Water', fertilizer: 'Fertilizer', rest: '__REST__', temperature: 'Temperature',
+  blooms: 'Blooming details', repots: 'Repotting log', pests: 'Pests / disease management',
+  awards: 'Awards', notes: 'Notes', mainPhoto: 'Cover photo ID', created: 'Created', updated: 'Last updated',
+  diedDate: 'Date died', diedCause: 'What happened', prevStatus: 'Was in', deletedOn: 'Moved to Trash',
+  goneDate: 'Date it left', goneHow: 'Sold or gift', goneTo: 'Went to', gonePrice: 'Sale price', goneNote: 'Notes about the new home'
+};
+const BASE_FIELDS = ['id','name','group','section','grex','cultivar','parentage','location','tempRange','lightLevel','origin','price','acquired','light','water','fertilizer','temperature','rest','blooms','repots','pests','awards','notes'];
+const TAIL_FIELDS = ['mainPhoto','created','updated'];
+const FIELDS_BY_TAB = {
+  living:   BASE_FIELDS.concat(TAIL_FIELDS),
+  deceased: BASE_FIELDS.slice(0,3).concat(['diedDate','diedCause'], BASE_FIELDS.slice(3), TAIL_FIELDS),
+  gone:     BASE_FIELDS.slice(0,3).concat(['goneDate','goneHow','goneTo','gonePrice','goneNote'], BASE_FIELDS.slice(3), TAIL_FIELDS),
+  trash:    BASE_FIELDS.slice(0,3).concat(['deletedOn','prevStatus','diedDate','diedCause','goneDate','goneHow','goneTo','gonePrice','goneNote'], BASE_FIELDS.slice(3), TAIL_FIELDS)
+};
+const PHOTO_COLS = ['Photo ID','Orchid ID','Orchid name','Photo date','Caption','Thumbnail ID','Open photo','Added'];
+const LOG_FIELDS = ['blooms','repots','pests'];
+
+/* ---------------- web API (the app's screens live on GitHub Pages) ---------------- */
+// The passphrase each device enters once. Change it here, Save, then Deploy > Manage deployments > Edit > New version.
+const APP_PASSPHRASE = '__PASSPHRASE__';
+
+function doGet() {
+  return ContentService.createTextOutput('Orchid Journal is running.');
+}
+
+function doPost(e) {
+  let out;
+  try {
+    const req = JSON.parse(e.postData.contents);
+    if (!APP_PASSPHRASE || req.key !== APP_PASSPHRASE) { Utilities.sleep(1500); throw new Error('Wrong passphrase'); }
+    const fns = { ping: function () { return true; }, getAll: getAll, saveOrchid: saveOrchid, moveOrchid: moveOrchid,
+      addPhoto: addPhoto, updatePhotos: updatePhotos, removePhoto: removePhoto, getImages: getImages, backupNow: backupNow,
+      importFromV1: importFromV1, v1Summary: v1Summary };
+    if (!fns[req.fn]) throw new Error('Unknown action');
+    out = { ok: true, result: fns[req.fn].apply(null, req.args || []) };
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------------- one-time setup (also safe to run again) ---------------- */
+function setup() {
+  const info = setup_();
+  Logger.log('All set. Spreadsheet: ' + info.sheetUrl);
+  Logger.log('Photos folder: ' + info.photosUrl);
+}
+
+const SETUP_VERSION = 'v2-1';  // bump when tabs or columns are added
+// Version 1's spreadsheet. Version 2 only ever READS it (importFromV1); it never writes to it.
+const V1_SHEET_ID = '__V1_SHEET_ID__';
+
+function ready_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('SETUP_V') === SETUP_VERSION && props.getProperty('SHEET_ID')) return;
+  setup_();
+}
+
+function setup_() {
+  const props = PropertiesService.getScriptProperties();
+  let ss = null;
+  const ssId = props.getProperty('SHEET_ID');
+  if (ssId) { try { ss = SpreadsheetApp.openById(ssId); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('__NAME__');
+    props.setProperty('SHEET_ID', ss.getId());
+  }
+  // tabs
+  Object.keys(TAB).forEach(function (st) { ensureTab_(ss, TAB[st], FIELDS_BY_TAB[st].map(function (f) { return COLS[f]; }), st === 'trash' ? '#777777' : st === 'deceased' ? '#5b5b5b' : st === 'gone' ? '#a3215f' : '#5b2a5e'); });
+  ensureTab_(ss, PHOTO_TAB, PHOTO_COLS, '#2f6b3e');
+  const first = ss.getSheetByName('Sheet1');
+  if (first && ss.getSheets().length > 1) ss.deleteSheet(first);
+  // folders
+  const root = folder_('ROOT_FOLDER', '__NAME__', null);
+  const photos = folder_('PHOTO_FOLDER', 'Orchid Journal Photos', root);
+  folder_('BACKUP_FOLDER', 'Orchid Journal Backups', root);
+  try { DriveApp.getFileById(ss.getId()).moveTo(root); } catch (e) {}
+  // weekly safety copy
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'weeklyBackup'; })) {
+    ScriptApp.newTrigger('weeklyBackup').timeBased().everyWeeks(1).onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();
+  }
+  props.setProperty('SETUP_V', SETUP_VERSION);
+  return { sheetUrl: ss.getUrl(), photosUrl: photos.getUrl() };
+}
+
+function ensureTab_(ss, name, headers, color) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  const existing = sh.getLastColumn() ? sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0] : [];
+  if (existing.join('') === '') {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setFontColor('#ffffff').setBackground(color).setWrap(true).setVerticalAlignment('middle');
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, sh.getMaxRows(), headers.length).setNumberFormat('@');
+    sh.getRange(2, 1, sh.getMaxRows() - 1, headers.length).setWrap(true).setVerticalAlignment('top');
+    headers.forEach(function (h, i) {
+      const wide = /details|log|management|Notes|What happened|Caption|Light|Water|Fertilizer|Rest/.test(h);
+      sh.setColumnWidth(i + 1, wide ? 260 : /Name|Origin/.test(h) ? 190 : 120);
+    });
+    sh.setTabColor(color);
+  } else {
+    // add any missing columns at the end (keeps older sheets working)
+    headers.forEach(function (h) {
+      if (existing.indexOf(h) < 0) { sh.getRange(1, sh.getLastColumn() + 1).setValue(h).setFontWeight('bold'); }
+    });
+  }
+  return sh;
+}
+
+function folder_(key, name, parent) {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty(key);
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = parent ? parent.createFolder(name) : DriveApp.createFolder(name);
+  props.setProperty(key, f.getId());
+  return f;
+}
+
+function ss_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')); }
+function now_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); }
+function today_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+function str_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return v == null ? '' : String(v);
+}
+
+/* ---------------- logs: stored as readable text in one cell ---------------- */
+// "[2026-05-02] First spike\n[2026-06-10] 9 flowers"
+function logToText_(list) {
+  return (list || []).filter(function (e) { return e && (e.date || e.text); })
+    .map(function (e) { return '[' + (e.date || 'no date') + '] ' + String(e.text || '').trim(); }).join('\n');
+}
+function textToLog_(t) {
+  t = str_(t); if (!t.trim()) return [];
+  const out = []; let cur = null;
+  t.split(/\r?\n/).forEach(function (line) {
+    const m = line.match(/^\[(\d{4}-\d{2}-\d{2}|no date)?\]\s?(.*)$/);
+    if (m) { cur = { date: m[1] && m[1] !== 'no date' ? m[1] : '', text: m[2] }; out.push(cur); }
+    else if (cur) { cur.text += '\n' + line; }
+    else { cur = { date: '', text: line }; out.push(cur); }
+  });
+  return out;
+}
+
+/* ---------------- row <-> object ---------------- */
+function headerMap_(sh) {
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const m = {}; h.forEach(function (name, i) { m[name] = i; }); return { list: h, idx: m };
+}
+function rowToObj_(row, hm, status) {
+  const o = { status: status };
+  Object.keys(COLS).forEach(function (f) {
+    const i = hm.idx[COLS[f]];
+    if (i == null) return;
+    o[f] = LOG_FIELDS.indexOf(f) >= 0 ? textToLog_(row[i]) : str_(row[i]);
+  });
+  return o;
+}
+function objToRow_(o, hm) {
+  return hm.list.map(function (h) {
+    const f = Object.keys(COLS).filter(function (k) { return COLS[k] === h; })[0];
+    if (!f) return '';
+    if (LOG_FIELDS.indexOf(f) >= 0) return logToText_(o[f]);
+    return o[f] == null ? '' : String(o[f]);
+  });
+}
+function findRow_(sh, id) {
+  const n = sh.getLastRow(); if (n < 2) return -1;
+  const ids = sh.getRange(2, 1, n - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
+  return -1;
+}
+function locate_(ss, id) {
+  const sts = Object.keys(TAB);
+  for (let i = 0; i < sts.length; i++) {
+    const sh = ss.getSheetByName(TAB[sts[i]]); const r = findRow_(sh, id);
+    if (r > 0) return { status: sts[i], sh: sh, row: r };
+  }
+  return null;
+}
+function withLock_(fn) {
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/* ---------------- API used by the app ---------------- */
+function getAll() {
+  ready_();
+  const ss = ss_(); const orchids = [];
+  Object.keys(TAB).forEach(function (st) {
+    const sh = ss.getSheetByName(TAB[st]); const n = sh.getLastRow(); if (n < 2) return;
+    const hm = headerMap_(sh);
+    sh.getRange(2, 1, n - 1, hm.list.length).getValues().forEach(function (r) {
+      if (String(r[hm.idx['ID']]).trim()) orchids.push(rowToObj_(r, hm, st));
+    });
+  });
+  const ps = ss.getSheetByName(PHOTO_TAB); const pn = ps.getLastRow(); const photos = [];
+  if (pn >= 2) {
+    const hm = headerMap_(ps);
+    ps.getRange(2, 1, pn - 1, hm.list.length).getValues().forEach(function (r) {
+      if (!String(r[0]).trim()) return;
+      photos.push({ id: str_(r[hm.idx['Photo ID']]), orchidId: str_(r[hm.idx['Orchid ID']]), date: str_(r[hm.idx['Photo date']]),
+        caption: str_(r[hm.idx['Caption']]), thumb: str_(r[hm.idx['Thumbnail ID']]), added: str_(r[hm.idx['Added']]) });
+    });
+  }
+  return { orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
+    photosUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'),
+    backupsUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('BACKUP_FOLDER') };
+}
+
+function saveOrchid(o) {
+  return withLock_(function () {
+    const ss = ss_();
+    o.updated = now_();
+    const at = locate_(ss, o.id);
+    if (at) {
+      const hm = headerMap_(at.sh);
+      const keep = rowToObj_(at.sh.getRange(at.row, 1, 1, hm.list.length).getValues()[0], hm, at.status);
+      ['diedDate','diedCause','prevStatus','deletedOn','created','goneDate','goneHow','goneTo','gonePrice','goneNote'].forEach(function (k) { if (o[k] == null || o[k] === '') o[k] = keep[k]; });
+      at.sh.getRange(at.row, 1, 1, hm.list.length).setValues([objToRow_(o, hm)]);
+      o.status = at.status;
+    } else {
+      o.created = o.created || now_();
+      const sh = ss.getSheetByName(TAB.living); const hm = headerMap_(sh);
+      sh.appendRow(objToRow_(o, hm));
+      o.status = 'living';
+    }
+    renamePhotos_(ss, o.id, o.name);
+    return o;
+  });
+}
+
+// to: 'living' | 'deceased' | 'trash'
+function moveOrchid(id, to, extra) {
+  return withLock_(function () {
+    const ss = ss_(); const at = locate_(ss, id);
+    if (!at) throw new Error('That orchid could not be found.');
+    const hm = headerMap_(at.sh);
+    const o = rowToObj_(at.sh.getRange(at.row, 1, 1, hm.list.length).getValues()[0], hm, at.status);
+    extra = extra || {};
+    if (to === 'deceased' && (extra.diedDate || extra.diedCause)) { o.diedDate = extra.diedDate || today_(); o.diedCause = extra.diedCause || ''; }
+    if (to === 'deceased' && !o.diedDate) o.diedDate = today_();
+    if (to === 'gone' && (extra.goneHow || extra.goneTo || extra.goneDate)) { o.goneDate = extra.goneDate || today_(); o.goneHow = extra.goneHow || ''; o.goneTo = extra.goneTo || ''; o.gonePrice = extra.gonePrice || ''; o.goneNote = extra.goneNote || ''; }
+    if (to === 'trash') { o.prevStatus = TAB[at.status]; o.deletedOn = now_(); }
+    if (to === 'living' && at.status === 'deceased') { o.diedDate = ''; o.diedCause = ''; }
+    if (to === 'living' && at.status === 'gone') { o.goneDate = ''; o.goneHow = ''; o.goneTo = ''; o.gonePrice = ''; o.goneNote = ''; }
+    if (at.status === 'trash') { o.prevStatus = ''; o.deletedOn = ''; }
+    o.updated = now_();
+    const dest = ss.getSheetByName(TAB[to]); const dhm = headerMap_(dest);
+    dest.appendRow(objToRow_(o, dhm));          // write the new copy first…
+    at.sh.deleteRow(at.row);                     // …then remove the old one
+    o.status = to;
+    return o;
+  });
+}
+
+function addPhoto(p) {
+  const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'));
+  const safe = String(p.orchidName || 'orchid').replace(/[^\w\- ]+/g, '').slice(0, 60);
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HHmmss');
+  const full = folder.createFile(Utilities.newBlob(Utilities.base64Decode(p.full), 'image/jpeg', safe + ' ' + stamp + '.jpg'));
+  const thumb = folder.createFile(Utilities.newBlob(Utilities.base64Decode(p.thumb), 'image/jpeg', safe + ' ' + stamp + ' (small).jpg'));
+  const rec = { id: full.getId(), orchidId: p.orchidId, date: p.date || today_(), caption: p.caption || '', thumb: thumb.getId(), added: now_() };
+  withLock_(function () {
+    ss_().getSheetByName(PHOTO_TAB).appendRow([rec.id, rec.orchidId, p.orchidName || '', rec.date, rec.caption, rec.thumb, full.getUrl(), rec.added]);
+  });
+  return rec;
+}
+
+function updatePhotos(list) {
+  return withLock_(function () {
+    const sh = ss_().getSheetByName(PHOTO_TAB); const n = sh.getLastRow(); if (n < 2) return true;
+    const ids = sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); });
+    (list || []).forEach(function (p) {
+      const i = ids.indexOf(String(p.id)); if (i < 0) return;
+      sh.getRange(i + 2, 4, 1, 2).setValues([[p.date || '', p.caption || '']]);
+    });
+    return true;
+  });
+}
+
+// Takes the photo off the orchid. The picture file itself stays in the Drive folder.
+function removePhoto(id) {
+  return withLock_(function () {
+    const sh = ss_().getSheetByName(PHOTO_TAB); const r = findRow_(sh, id);
+    if (r > 0) sh.deleteRow(r);
+    return true;
+  });
+}
+
+function renamePhotos_(ss, orchidId, name) {
+  const sh = ss.getSheetByName(PHOTO_TAB); const n = sh.getLastRow(); if (n < 2) return;
+  const rng = sh.getRange(2, 2, n - 1, 2); const v = rng.getValues(); let changed = false;
+  v.forEach(function (r) { if (String(r[0]) === String(orchidId) && r[1] !== name) { r[1] = name; changed = true; } });
+  if (changed) rng.setValues(v);
+}
+
+function getImages(ids) {
+  const out = {};
+  (ids || []).forEach(function (id) {
+    try { const b = DriveApp.getFileById(id).getBlob(); out[id] = 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); }
+    catch (e) { out[id] = ''; }
+  });
+  return out;
+}
+
+/* ---------------- weekly safety copy of the spreadsheet ---------------- */
+function weeklyBackup() {
+  const props = PropertiesService.getScriptProperties();
+  const folder = DriveApp.getFolderById(props.getProperty('BACKUP_FOLDER'));
+  DriveApp.getFileById(props.getProperty('SHEET_ID')).makeCopy('__NAME__ backup ' + today_(), folder);
+}
+function backupNow() { weeklyBackup(); return true; }
+
+/* ---------------- Version 1 -> Version 2 import (read-only on Version 1) ---------------- */
+function v1Summary() {
+  const v1 = SpreadsheetApp.openById(V1_SHEET_ID); const out = {};
+  v1.getSheets().forEach(function (sh) { out[sh.getName()] = Math.max(0, sh.getLastRow() - 1); });
+  return out;
+}
+
+// Replaces everything in Version 2's spreadsheet with a fresh copy of Version 1's data.
+// Photos are not copied: Version 2 shows them from Version 1's photo files, which are never changed.
+function importFromV1() {
+  ready_();
+  return withLock_(function () {
+    const v1 = SpreadsheetApp.openById(V1_SHEET_ID);
+    const ss = ss_(); const counts = {};
+    weeklyBackup();                                   // safety copy of Version 2 before replacing it
+    Object.keys(TAB).concat(['photos']).forEach(function (st) {
+      const name = st === 'photos' ? PHOTO_TAB : TAB[st];
+      const src = v1.getSheetByName(name); const dest = ss.getSheetByName(name);
+      if (!dest) return;
+      const dn = dest.getLastRow(); if (dn > 1) dest.getRange(2, 1, dn - 1, dest.getLastColumn()).clearContent();
+      counts[name] = 0;
+      if (!src || src.getLastRow() < 2) return;
+      const sh = src.getRange(1, 1, 1, src.getLastColumn()).getValues()[0].map(String);
+      const rows = src.getRange(2, 1, src.getLastRow() - 1, src.getLastColumn()).getValues();
+      const dh = headerMap_(dest);
+      const alias = { 'Rest \u2013 winter': 'Rest' };
+      const out = rows.filter(function (r) { return String(r[0]).trim(); }).map(function (r) {
+        return dh.list.map(function (h) {
+          let i = sh.indexOf(h);
+          if (i < 0) { for (const k in alias) if (alias[k] === h) i = sh.indexOf(k); }
+          return i < 0 ? '' : str_(r[i]);
+        });
+      });
+      if (out.length) dest.getRange(2, 1, out.length, dh.list.length).setValues(out);
+      counts[name] = out.length;
+    });
+    return counts;
+  });
+}
