@@ -10,7 +10,7 @@ const PHOTO_TAB = 'Photos';
 
 // app field -> spreadsheet column header
 const COLS = {
-  id: 'ID', group: 'Group', section: 'Section', name: 'Name', grex: 'Species / grex', cultivar: 'Cultivar', parentage: 'Parentage',
+  id: 'ID', group: 'Group', section: 'Section', name: 'Name', grex: 'Species / grex', cultivar: 'Cultivar', parentage: 'Parentage', registered: 'Registered by',
   location: 'Location', tempRange: 'Temperature range', lightLevel: 'Light level', origin: 'Origin (where I got it)', price: 'Price',
   acquired: 'Date', light: 'Light', water: 'Water', fertilizer: 'Fertilizer', rest: '__REST__', temperature: 'Temperature',
   blooms: 'Blooming details', repots: 'Repotting log', pests: 'Pests / disease management',
@@ -22,7 +22,7 @@ const COLS = {
   goneDate: 'Date it left', goneHow: 'Sold or gift', goneTo: 'Went to', gonePrice: 'Sale price', goneNote: 'Notes about the new home'
 };
 const BASE_FIELDS = ['id','name','group','section','grex','cultivar','parentage','location','tempRange','lightLevel','origin','price','acquired','light','water','fertilizer','temperature','rest','blooms','repots','pests','awards','notes'];
-const TAIL_FIELDS = ['waterGrow','waterRest','feedGrow','feedRest','restFrom','restTo','repotMonths','lastWatered','lastFed','careSkip','mainPhoto','created','updated'];
+const TAIL_FIELDS = ['registered','waterGrow','waterRest','feedGrow','feedRest','restFrom','restTo','repotMonths','lastWatered','lastFed','careSkip','mainPhoto','created','updated'];
 const SCHED_FIELDS = ['waterGrow','waterRest','feedGrow','feedRest','restFrom','restTo','repotMonths'];
 const LAST_FIELD = { water: 'lastWatered', feed: 'lastFed' };
 const FIELDS_BY_TAB = {
@@ -68,7 +68,7 @@ function doPost(e) {
     const fns = { ping: function () { return true; }, getAll: getAll, saveOrchid: saveOrchid, moveOrchid: moveOrchid,
       addPhoto: addPhoto, updatePhotos: updatePhotos, removePhoto: removePhoto, getImages: getImages, backupNow: backupNow,
       importFromV1: importFromV1, v1Summary: v1Summary,
-      saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, saveRoutine: saveRoutine, setLocation: setLocation, setCareOff: setCareOff, saveShow: saveShow, readTag: readTag, careHistory: careHistory };
+      saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, saveRoutine: saveRoutine, setLocation: setLocation, setCareOff: setCareOff, saveShow: saveShow, readTag: readTag, lookupRHS: lookupRHS, careHistory: careHistory };
     if (!fns[req.fn]) throw new Error('Unknown action');
     out = { ok: true, result: fns[req.fn].apply(null, req.args || []) };
   } catch (err) {
@@ -84,7 +84,7 @@ function setup() {
   Logger.log('Photos folder: ' + info.photosUrl);
 }
 
-const SETUP_VERSION = 'v2-4';  // bump when tabs or columns are added
+const SETUP_VERSION = 'v2-5';  // bump when tabs or columns are added
 // Version 1's spreadsheet. Version 2 only ever READS it (importFromV1); it never writes to it.
 const V1_SHEET_ID = '__V1_SHEET_ID__';
 
@@ -249,7 +249,7 @@ function getAll() {
         caption: str_(r[hm.idx['Caption']]), thumb: str_(r[hm.idx['Thumbnail ID']]), added: str_(r[hm.idx['Added']]) });
     });
   }
-  return { v: 5, rhythm: rhythm_(ss), canRead: typeof Drive !== 'undefined', shows: listTab_(ss.getSheetByName(SHOW_TAB), SHOW_COLS).filter(function (x) { return x.status !== 'removed'; }), routines: routines_(ss), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
+  return { v: 6, rhythm: rhythm_(ss), canRead: typeof Drive !== 'undefined', shows: listTab_(ss.getSheetByName(SHOW_TAB), SHOW_COLS).filter(function (x) { return x.status !== 'removed'; }), routines: routines_(ss), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
     photosUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'),
     backupsUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('BACKUP_FOLDER') };
 }
@@ -500,6 +500,60 @@ function exportText_(id) {
     if (bytes) t = Utilities.newBlob(b).getDataAsString('UTF-8');
   }
   return t.replace(/^\uFEFF/, '').replace(/^[_\s]+/, '').replace(/\r/g, '').trim();
+}
+
+/* ---------------- look one orchid up in the RHS International Orchid Register ---------------- */
+// One orchid at a time, only when someone is filling in its record. Answers are remembered for 6 hours.
+const RHS_URL = 'https://apps.rhs.org.uk/horticulturaldatabase/orchidregister/';
+function lookupRHS(genus, grex, id) {
+  const plain = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f'‘’`´]/g, '').replace(/\s+/g, ' ').trim(); };
+  const same = function (a, b) { return plain(a).toLowerCase() === plain(b).toLowerCase(); };
+  genus = plain(genus); grex = plain(grex).replace(/%/g, '');
+  if (id) return { match: rhsDetails_(String(id).replace(/\D/g, '')), choices: [] };
+  if (grex.length < 2) return { match: null, choices: [] };
+  const search = function (g, x) { return rhsRows_(rhsGet_('orchidresults.asp?genus=' + encodeURIComponent(g) + '&grex=' + encodeURIComponent(x))); };
+  if (genus) {
+    const hit = search(genus, grex).filter(function (r) { return same(r.epithet, grex) && same(r.genus, genus); })[0];
+    if (hit) return { match: rhsDetails_(hit.id), choices: [] };
+  }
+  let choices = search('', grex).filter(function (r) { return same(r.epithet, grex); });          // same name, listed under another genus
+  if (!choices.length && genus) {                                                                 // close spellings: same start, different ending
+    const words = grex.split(' '); const last = words.pop(); const keep = Math.max(3, last.length - 3);
+    const stem = words.concat(last.length > 4 ? last.slice(0, keep) : last).join(' ');
+    if (stem.length >= 4) choices = search(genus, stem + '%').filter(function (r) { return same(r.genus, genus) && plain(r.epithet).toLowerCase().indexOf(stem.toLowerCase()) === 0; });
+  }
+  return { match: null, choices: choices.slice(0, 6) };
+}
+function rhsGet_(path) {
+  const cache = CacheService.getScriptCache(); const key = 'rhs2:' + path; const old = cache.get(key); if (old !== null && old !== undefined) return old;
+  const res = UrlFetchApp.fetch(RHS_URL + path, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('The RHS register did not answer (' + res.getResponseCode() + ')');
+  const t = res.getContentText('UTF-8'); const a = t.search(/<div class="copy/); const cut = (a < 0 ? t : t.slice(a)).split(/<form /)[0].slice(0, 60000);
+  try { cache.put(key, cut, 21600); } catch (e) {}
+  return cut;
+}
+function rhsText_(h) {
+  return String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+function rhsRows_(h) {
+  const out = []; let genus = '';
+  (h.match(/<tr[\s\S]*?<\/tr>/g) || []).forEach(function (tr) {
+    const id = (tr.match(/orchiddetails\.asp\?ID=(\d+)/i) || [])[1]; if (!id) return;
+    const td = tr.match(/<td[\s\S]*?<\/td>/g) || []; genus = rhsText_(td[0]) || genus;      // the genus is only printed on its first row
+    out.push({ id: id, genus: genus, epithet: rhsText_(td[1]) });
+  });
+  return out;
+}
+function rhsDetails_(id) {
+  const h = rhsGet_('orchiddetails.asp?ID=' + id); const f = {}; const par = { Genus: ['', ''], Epithet: ['', ''] };
+  (h.match(/<tr[\s\S]*?<\/tr>/g) || []).forEach(function (tr) {
+    const td = (tr.match(/<td[\s\S]*?<\/td>/g) || []).map(rhsText_); const th = rhsText_((tr.match(/<th[\s\S]*?<\/th>/) || [])[0]);
+    if (th && par[th] && td.length === 2) par[th] = td; else if (!th && td.length === 2) f[td[0]] = td[1];
+  });
+  if (!f.Epithet) throw new Error('The RHS register page could not be read');
+  const d = String(f['Date of registration'] || '').match(/(\d{4})\s*$/);
+  return { id: id, genus: f.Genus || '', epithet: f.Epithet, synonym: /not a synonym/i.test(f['Synonym Flag'] || 'not a synonym') ? '' : f['Synonym Flag'],
+    registrant: f['Registrant Name'] || '', year: d ? d[1] : '', seed: [par.Genus[0], par.Epithet[0]], pollen: [par.Genus[1], par.Epithet[1]] };
 }
 
 /* ---------------- care reminders ---------------- */

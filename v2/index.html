@@ -138,7 +138,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 .offbar{background:#7a4b00;color:#fff;padding:10px 16px;font-size:15px;font-weight:600;text-align:center}
 .own-r{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:var(--field);border:1px solid var(--line);font-weight:400;padding:8px 12px;min-height:52px}
 .own-r b{display:block}.own-r small{color:var(--mute)}.own-r .tag{margin:0;flex:none}
-body.no-r3 .r3,body.no-r4 .r4,body.no-tag .rt,body.old-srv .r2,body.care-off .cr{display:none!important}
+body.no-r3 .r3,body.no-r6 .r6,body.no-r4 .r4,body.no-tag .rt,body.old-srv .r2,body.care-off .cr{display:none!important}
 .job{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.job b.t{font-size:18px;display:block}.job small{color:var(--mute);display:block}.job .late{color:var(--pink);font-weight:700}
 .job details{margin-top:8px}.job summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--pink)}.job summary::before{content:"▸";margin-right:8px}.job details[open] summary::before{content:"▾"}.job .dr{background:var(--card);margin-bottom:6px}
 .menu .n{display:inline-block;background:var(--pink);border-radius:99px;padding:0 8px;margin-left:6px;font-size:14px}
@@ -220,6 +220,7 @@ body.no-r3 .r3,body.no-r4 .r4,body.no-tag .rt,body.old-srv .r2,body.care-off .cr
      <div><label for="f_cultivar">Cultivar</label><input id="f_cultivar" placeholder="e.g. Coloratum (no quote marks)" autocapitalize="words"></div>
     </div>
     <div><label for="f_parentage">Parentage</label><input id="f_parentage" placeholder="Seed parent × Pollen parent"><a id="pLook" class="hidden" target="_blank" rel="noopener" style="display:inline-block;padding:10px 0;color:var(--pink);font-weight:600">Look up the parents in the RHS register</a></div>
+    <div class="r6"><label for="f_registered">Registered by</label><input id="f_registered" placeholder="Who registered it, and the year"></div>
     <p class="hint" id="fullNameHint" style="margin-top:8px"></p>
     <div class="row">
      <div><label for="f_origin">Origin (where I got it)</label><input id="f_origin" list="origins"></div>
@@ -375,7 +376,7 @@ function coverOf(o){const ps=photosOf(o.id);return ps.find(p=>p.id===o.mainPhoto
 const TAG_CAP='Plant tag';
 const CACHE_KEY='oj-cache:'+API_URL;
 const careOn=()=>S.srv>=3&&!S.careOff;
-function applyData(d){S.orchids=d.orchids;S.photos=d.photos;S.wishes=d.wishes||[];S.srv=d.v||1;S.cal=d.calCode||'';S.routines=d.routines||[];S.careOff=!!d.careOff;S.shows=d.shows||[];S.canRead=!!d.canRead;document.body.classList.toggle('no-r3',S.srv<3);document.body.classList.toggle('no-r4',S.srv<4);S.rhythm=d.rhythm||{};document.body.classList.toggle('no-tag',!S.canRead);document.body.classList.toggle('old-srv',S.srv<2);document.body.classList.toggle('care-off',!careOn());S.links={sheet:d.sheetUrl,photos:d.photosUrl,backups:d.backupsUrl}}
+function applyData(d){S.orchids=d.orchids;S.photos=d.photos;S.wishes=d.wishes||[];S.srv=d.v||1;S.cal=d.calCode||'';S.routines=d.routines||[];S.careOff=!!d.careOff;S.shows=d.shows||[];S.canRead=!!d.canRead;document.body.classList.toggle('no-r3',S.srv<3);document.body.classList.toggle('no-r6',S.srv<6);document.body.classList.toggle('no-r4',S.srv<4);S.rhythm=d.rhythm||{};document.body.classList.toggle('no-tag',!S.canRead);document.body.classList.toggle('old-srv',S.srv<2);document.body.classList.toggle('care-off',!careOn());S.links={sheet:d.sheetUrl,photos:d.photosUrl,backups:d.backupsUrl}}
 async function load(){const d=await api('getAll');applyData(d);S.offline=false;setOffline();try{localStorage.setItem(CACHE_KEY,JSON.stringify({d,at:Date.now()}))}catch(e){}}
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.d){applyData(c.d);return c.at}}catch(e){}return 0}
 function setOffline(at){const b=$('offBar');if(!S.offline){b.classList.add('hidden');return}
@@ -432,7 +433,7 @@ function upsert(o){const i=S.orchids.findIndex(x=>x.id===o.id);if(i>=0)S.orchids
 let persistT;function persist(){clearTimeout(persistT);persistT=setTimeout(()=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify({d:{orchids:S.orchids,photos:S.photos,wishes:S.wishes,routines:S.routines,careOff:S.careOff,shows:S.shows,canRead:S.canRead,rhythm:S.rhythm,v:S.srv,calCode:S.cal,sheetUrl:S.links.sheet,photosUrl:S.links.photos,backupsUrl:S.links.backups},at:Date.now()}))}catch(e){}},300)}
 
 /* ---------- list ---------- */
-function searchText(o){return [o.name,o.group,o.section,o.grex,o.cultivar,o.parentage,o.location,o.tempRange,o.lightLevel,fullName(o),o.temperature,o.awards,o.origin,o.price,o.light,o.water,o.fertilizer,o.rest,o.notes,o.diedCause,o.goneTo,o.goneNote,o.goneHow,...['blooms','repots','pests'].flatMap(k=>(o[k]||[]).map(e=>e.text)),...photosOf(o.id).map(p=>p.caption)].join(' ').toLowerCase()}
+function searchText(o){return [o.name,o.group,o.section,o.grex,o.cultivar,o.parentage,o.registered,o.location,o.tempRange,o.lightLevel,fullName(o),o.temperature,o.awards,o.origin,o.price,o.light,o.water,o.fertilizer,o.rest,o.notes,o.diedCause,o.goneTo,o.goneNote,o.goneHow,...['blooms','repots','pests'].flatMap(k=>(o[k]||[]).map(e=>e.text)),...photosOf(o.id).map(p=>p.caption)].join(' ').toLowerCase()}
 function rhsUrl(o){const g=(o.group||'').trim(),x=(o.grex||o.name||'').trim().split(/\s+'|\s+‘/)[0];return 'https://apps.rhs.org.uk/horticulturaldatabase/orchidregister/orchidresults.asp?genus='+encodeURIComponent(g)+'&grex='+encodeURIComponent(x)}
 function goneLine(o){const how=o.goneHow==='Sold'?'Sold':o.goneHow==='Traded'?'Traded':'Given';return `${how}${o.goneTo?' to '+o.goneTo:''}${o.goneDate?' · '+fmtDate(o.goneDate):''}`}
 function lastBloom(o){const b=(o.blooms||[]).filter(e=>e.date).sort((a,b)=>b.date.localeCompare(a.date))[0];return b?b.date:''}
@@ -487,7 +488,7 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
  const st=o.status,live=st==='living';
  $('detail').innerHTML=`
   ${ps.length?`<div class="gallery">${ps.map(p=>`<figure><div style="aspect-ratio:4/3" data-full="${esc(p.id)}">${imgSlot(p.thumb)}</div>${(p.caption||p.date)?`<figcaption>${esc([fmtDate(p.date),p.caption].filter(Boolean).join(' · '))}</figcaption>`:''}</figure>`).join('')}</div>`:`<div class="nophoto">No photos yet.${st==='trash'?'':' Tap <b>Edit</b> to add some.'}</div>`}${ps.length?'<p style="margin:12px 0 0"><button class="ghost" id="aTime">Photo timeline</button></p>':''}
-  <div class="dh">${o.group?`<div class="g">${esc(o.group)}</div>`:''}${o.section?`<div class="g">${esc(o.section)}</div>`:''}<h2>${esc(displayName(o))}</h2>${fullName(o)&&o.grex&&fullName(o)!==displayName(o)?`<div class="fn">${esc(fullName(o))}</div>`:''}${o.parentage?`<div class="fn">${esc(o.parentage)}</div>`:''}${st!=='living'?`<span class="tag">${TABNAME[st]}</span>`:''}</div>
+  <div class="dh">${o.group?`<div class="g">${esc(o.group)}</div>`:''}${o.section?`<div class="g">${esc(o.section)}</div>`:''}<h2>${esc(displayName(o))}</h2>${fullName(o)&&o.grex&&fullName(o)!==displayName(o)?`<div class="fn">${esc(fullName(o))}</div>`:''}${o.parentage?`<div class="fn">${esc(o.parentage)}</div>`:''}${o.registered?`<div style="color:var(--mute);font-size:15px">Registered by ${esc(o.registered)}</div>`:''}${st!=='living'?`<span class="tag">${TABNAME[st]}</span>`:''}</div>
   ${o.diedDate||o.diedCause?`<div class="deadbox"><b>Died:</b> ${esc(fmtDate(o.diedDate)||'date not recorded')}${o.diedCause?`<div class="prose">${esc(o.diedCause)}</div>`:''}</div>`:''}
   ${st==='gone'||o.goneDate?`<div class="deadbox"><b>${esc(goneLine(o))}</b>${o.gonePrice?` · ${esc(o.gonePrice)}`:''}${o.goneNote?`<div class="prose">${esc(o.goneNote)}</div>`:''}</div>`:''}
   ${st==='trash'?`<div class="deadbox">Moved to Trash ${esc(fmtDate(o.deletedOn))} from ${esc(o.prevStatus||'Collection')}. Restoring puts it back there.</div>`:''}
@@ -560,7 +561,7 @@ async function markGone(o){
  catch(e){toast(failMsg(e),5000)}
 }
 function shareText(o){
- const L=[displayName(o)];if(o.grex&&fullName(o)!==displayName(o))L.push(fullName(o));if(o.parentage)L.push('Parentage: '+o.parentage);if(o.group)L.push(o.group+(o.section?' · '+o.section:''));
+ const L=[displayName(o)];if(o.grex&&fullName(o)!==displayName(o))L.push(fullName(o));if(o.parentage)L.push('Parentage: '+o.parentage);if(o.registered)L.push('Registered by: '+o.registered);if(o.group)L.push(o.group+(o.section?' · '+o.section:''));
  const care=[['Temperature range',o.tempRange],['Light level',o.lightLevel],['Light',o.light],['Water',o.water],['Fertilizer',o.fertilizer],['Temperature',o.temperature],['Rest',o.rest]].filter(x=>x[1]);
  const sch=schedLines(o);sch.forEach(x=>care.push(x));
  if(care.length){L.push('','CARE');care.forEach(([k,v])=>L.push(`${k}: ${v}`))}
@@ -604,7 +605,7 @@ function backToList(){S.openId=null;S.back=null;renderList();show('listView')}
 
 /* ---------- edit ---------- */
 let E=null;
-const FIELDS={group:'f_group',name:'f_name',grex:'f_grex',cultivar:'f_cultivar',parentage:'f_parentage',location:'f_location',tempRange:'f_temprange',lightLevel:'f_lightlevel',origin:'f_origin',price:'f_price',acquired:'f_acquired',light:'f_light',water:'f_water',fertilizer:'f_fert',temperature:'f_temp',rest:'f_rest',section:'f_section',awards:'f_awards',notes:'f_notes',waterGrow:'f_watergrow',waterRest:'f_waterrest',feedGrow:'f_feedgrow',feedRest:'f_feedrest',restFrom:'f_restfrom',restTo:'f_restto',repotMonths:'f_repot'};
+const FIELDS={group:'f_group',name:'f_name',grex:'f_grex',cultivar:'f_cultivar',parentage:'f_parentage',location:'f_location',tempRange:'f_temprange',lightLevel:'f_lightlevel',origin:'f_origin',price:'f_price',acquired:'f_acquired',light:'f_light',water:'f_water',fertilizer:'f_fert',temperature:'f_temp',rest:'f_rest',section:'f_section',awards:'f_awards',notes:'f_notes',waterGrow:'f_watergrow',waterRest:'f_waterrest',feedGrow:'f_feedgrow',feedRest:'f_feedrest',restFrom:'f_restfrom',restTo:'f_restto',repotMonths:'f_repot',registered:'f_registered'};
 function openEdit(id,start,wish){
  const base=id?S.orchids.find(x=>x.id===id):null;
  const o=base?JSON.parse(JSON.stringify(base)):{id:uid(),status:'living',blooms:[],repots:[],pests:[],acquired:today(),...(start||{})};
@@ -657,6 +658,8 @@ async function addPhotos(files){syncPhotoFields();
  renderPhotos()}
 async function saveEdit(){
  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();   // lets a name just typed fill in its details
+ clearTimeout(autoT);if(E.isNew)autoRun();
+ if(E.rhs&&E.rhs.busy)await busy('Looking it up…',()=>Promise.race([E.rhs.wait,new Promise(r=>setTimeout(r,9000))]));
  const o=E.o;
  for(const[k,f]of Object.entries(FIELDS))o[k]=$(f).value.trim();
  if((o.restFrom&&!o.restTo)||(!o.restFrom&&o.restTo)){$('f_restto').focus();toast('Choose both the start and end of the rest season',4000);return}
@@ -725,10 +728,11 @@ const HELP_ALL=[
   <li><b>Add to my calendar</b> puts an Orchid care calendar on your iPhone or iPad. It updates by itself, though the phone decides how often.</li></ul>`],
  ['careoff','Turning reminders off or on',`<p>Tap <b>Care</b>, then <b>Turn reminders off</b> at the bottom, or <b>Turn reminders on</b>. It changes every device. Recording still works with reminders off, and nothing is lost.</p>`],
  ['auto','What fills itself in',`<ul><li><b>From the name:</b> type the whole name, such as <i>Paph. Maudiae ‘Coloratum’</i>, and the group, species or grex, and cultivar fill themselves in. Short forms such as Phal., Den. and Paph. work.</li>
-  <li><b>From your other orchids:</b> a new orchid copies its care from others in the same group, and its parentage from one with the same species or grex. If you have none of that group, it may suggest a typical temperature and light level.</li>
+  <li><b>From your other orchids:</b> a new orchid copies care that your plants in the same group or section have in common, and its parentage from one with the same species or grex. If you have none of that group, it may suggest a typical temperature and light level.</li>
   <li>A pink box lists what was filled in. Check it, change anything that's wrong, or tap <b>Clear what was filled in</b>. Nothing you typed yourself is ever replaced.</li>
   <li>For an orchid you already have, tap <b>Edit</b>, then <b>Fill in what you can</b>.</li>
-  <li><b>Parentage</b> can't always be filled in. Tap <b>Look up the parents in the RHS register</b> under that box, then type them in once. The next one with the same name copies them.</li></ul>`],
+  <li class="r6"><b>From the RHS register:</b> once there's a group and a name, the app looks that orchid up in the RHS International Orchid Register and fills in its parents and who registered it. If the spelling is a little off, it offers the closest names to pick from. It needs a connection.</li>
+  <li>The register covers named hybrids. Species have no parents listed, and trade names on shop tags often aren't registered. It has no care advice, so care comes only from your own plants.</li></ul>`],
  ['blooms','Bloom stages, forecasts and the bloom calendar',`<ul><li>When you tap <b>+ Log bloom</b>, pick the stage: <b>In spike</b>, <b>In bloom</b> or <b>Finished blooming</b>. Logging all three lets the app work out how long spikes take and how long flowers last.</li>
   <li><b>Blooms</b> on the main screen shows what's in spike or bloom now, what to expect in the next 3 months, anything later than usual, and a month-by-month calendar.</li>
   <li>After one bloom the app guesses a year later. After two or more it uses that plant's own pattern.</li></ul>`],
@@ -1165,28 +1169,56 @@ async function tagInto(f,fresh){if(!f)return;let t;try{t=await readTagPhoto(f)}c
  if(!v)return;if(fresh)openEdit(null);if(!E)return;
  buildGroupSelect(v.group);['grex','cultivar','parentage','awards','price'].forEach(k=>$(FIELDS[k]).value=v[k]);updateFullNameHint();
  if(v.keep){syncPhotoFields();E.photos.push({id:'new-'+uid(),isNew:true,full:t.full,localThumb:t.thumb,caption:TAG_CAP,date:today()});renderPhotos()}
- fillParents();if(E.isNew)fillFromLike();toast('Filled in. Check it over, then Save.',4000)}
+ fillParents();if(E.isNew)fillFromLike();rhsFill();toast('Filled in. Check it over, then Save.',4000)}
 
 /* ---------- filling in details automatically ---------- */
-const FNAME={group:'group',grex:'species / grex',cultivar:'cultivar',parentage:'parentage',awards:'awards',section:'section',tempRange:'temperature range',lightLevel:'light level',light:'light',water:'water',fertilizer:'fertilizer',temperature:'temperature',rest:'rest'};
+const FNAME={registered:'who registered it',group:'group',grex:'species / grex',cultivar:'cultivar',parentage:'parentage',awards:'awards',section:'section',tempRange:'temperature range',lightLevel:'light level',light:'light',water:'water',fertilizer:'fertilizer',temperature:'temperature',rest:'rest'};
 // Broad starting points, used only when she has no plant of that group to copy from.
 const TYPICAL={Phalaenopsis:['Intermediate to warm','Low'],Cattleya:['Intermediate','Bright'],Vanda:['Warm','Very bright'],Oncidium:['Intermediate','Bright'],Paphiopedilum:['Intermediate','Low'],Phragmipedium:['Intermediate','Medium'],Masdevallia:['Cool','Low'],Dracula:['Cool','Low'],Cymbidium:['Cool','Bright'],Miltoniopsis:['Cool to intermediate','Medium'],Brassavola:['Intermediate to warm','Bright'],Ludisia:['Intermediate to warm','Low'],Encyclia:['Intermediate','Bright'],Tolumnia:['Intermediate to warm','Bright'],Rhyncholaeliocattleya:['Intermediate','Bright'],Brassia:['Intermediate','Bright'],Psychopsis:['Intermediate to warm','Medium']};
 // Never types over something she entered: only blanks, or a value this filled in earlier.
-function setAuto(k,v,from){const el=$(FIELDS[k]),cur=el.value.trim(),mine=E.auto[k]!==undefined&&cur===E.auto[k];if((cur&&!mine)||(!v&&!mine))return;
+function setAuto(k,v,from){const el=$(FIELDS[k]),cur=el.value.trim(),mine=E.auto[k]!==undefined&&cur===E.auto[k];if((cur&&!mine)||(!v&&(!mine||E.from[k]!==from)))return;   // blank only clears what the same source filled in
  if(k==='group')buildGroupSelect(v||'');else el.value=v||'';if(v&&el.value){E.auto[k]=v;E.from[k]=from}else{delete E.auto[k];delete E.from[k]}}
 function nameParts(t){const g=parseTag(t);if(!g.group&&!g.grex&&!g.parentage){let x=t;if(g.cultivar)x=x.replace(/(^|\s)['‘’"“”`´][^'‘’"“”`´]{2,40}['‘’"“”`´]/,' ');x=x.replace(/\s+/g,' ').trim();if(/[A-Za-z]{3}/.test(x))g.grex=x}
  if(!g.group&&/\b(no\s?id|unknown|unnamed|mystery|mom|dad|grandma|gift|my|from)\b|#\s?\d|'s\b/i.test(g.grex))g.grex='';return g}
-function fillFromName(){const t=$('f_name').value.trim();if(!E||E.noAuto)return;const g=t?nameParts(t):{};['group','grex','cultivar','parentage','awards'].forEach(k=>{if(t||E.from[k]==='name')setAuto(k,g[k]||'','name')});fillParents()}
+function fillFromName(){if(!E||E.noAuto)return;const t=$('f_name').value.trim();if(E.pick===t){fillParents();return}   // she already chose the RHS spelling for this name
+ const g=t?nameParts(t):{};['group','grex','cultivar','parentage','awards'].forEach(k=>{if(t||E.from[k]==='name')setAuto(k,g[k]||'','name')});fillParents()}
 const sameName=(a,b)=>!!a&&a.trim().toLowerCase()===String(b||'').trim().toLowerCase();
-function fillParents(){if(!E||E.noAuto)return;const gx=$('f_grex').value.trim(),g=$('f_group').value.trim();const m=gx&&S.orchids.find(o=>o.id!==E.o.id&&o.status!=='trash'&&o.parentage&&sameName(gx,o.grex)&&(!g||sameName(g,o.group)));if(m&&!$('f_parentage').value.trim())setAuto('parentage',m.parentage,'same');showAuto()}
+function fillParents(){if(!E||E.noAuto)return;const gx=$('f_grex').value.trim(),g=$('f_group').value.trim();const m=gx&&S.orchids.find(o=>o.id!==E.o.id&&o.status!=='trash'&&o.parentage&&sameName(gx,o.grex)&&(!g||sameName(g,o.group)));if(m){if(!$('f_parentage').value.trim())setAuto('parentage',m.parentage,'same')}else setAuto('parentage','','same');showAuto()}
 function fillFromLike(){if(!E||E.noAuto)return;const g=$('f_group').value.trim(),gx=$('f_grex').value.trim(),peers=g?S.orchids.filter(o=>o.id!==E.o.id&&o.status!=='trash'&&sameName(g,o.group)):[],twin=gx?peers.filter(o=>sameName(gx,o.grex)||sameName(gx,o.name)):[];
  const top=(l,k)=>{const m=new Map();l.forEach(o=>{const v=String(o[k]||'').trim();if(v)m.set(v,(m.get(v)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1])[0]?.[0]||''};
- ['section','tempRange','lightLevel','light','water','fertilizer','temperature','rest'].forEach((k)=>{let v=top(twin,k),from='same';if(!v&&k!=='section'){v=top(peers,k);from='group'}
-  if(!v&&TYPICAL[g]&&(k==='tempRange'||k==='lightLevel')){v=TYPICAL[g][k==='tempRange'?0:1];from='typical'}setAuto(k,v,from)});showAuto()}
+ // from the wider group only when two plants agree, or one is in the same section: a single different plant is a poor guide
+ const sec=$('f_section').value.trim(),shared=k=>{const near=sec?top(peers.filter(o=>sameName(sec,o.section)),k):'';if(near)return near;const v=top(peers,k);return v&&peers.filter(o=>String(o[k]||'').trim()===v).length>1?v:''};
+ ['section','tempRange','lightLevel','light','water','fertilizer','temperature','rest'].forEach((k)=>{let v=top(twin,k),from='same';if(!v&&k!=='section'){v=shared(k);from='group'}
+  if(!v&&TYPICAL[g]&&(k==='tempRange'||k==='lightLevel')){v=TYPICAL[g][k==='tempRange'?0:1];from='typical'}if(v)setAuto(k,v,from);else setAuto(k,'',E.from[k]==='name'||E.from[k]==='rhs'?'-':E.from[k])});showAuto()}
 function showAuto(){const b=$('autoHint');Object.keys(E.auto).forEach(k=>{if($(FIELDS[k]).value.trim()!==E.auto[k]){delete E.auto[k];delete E.from[k]}});const by={};Object.keys(E.auto).forEach(k=>(by[E.from[k]]??=[]).push(FNAME[k]));updateFullNameHint();
- const g=esc($('f_group').value.trim()),L=[['name','From the name'],['same','From your other plant of the same kind'],['group',`Like your other ${g} plants`],['typical',`Typical for ${g}`]].filter(([k])=>by[k]);
- b.classList.toggle('hidden',!L.length);if(!L.length)return;b.innerHTML=`<div><b>Filled in for you.</b> Change anything that isn't right.</div>${L.map(([k,t])=>`<div>${t}: ${esc(by[k].join(', '))}</div>`).join('')}<div class="acts"><button type="button" class="ghost" id="autoUndo">Clear what was filled in</button></div>`;
- $('autoUndo').onclick=()=>{Object.keys(E.auto).forEach(k=>{if($(FIELDS[k]).value.trim()===E.auto[k]){if(k==='group')buildGroupSelect('');else $(FIELDS[k]).value=''}});E.auto={};E.from={};E.noAuto=true;showAuto()}}
+ const g=esc($('f_group').value.trim()),L=[['name','From the name'],['rhs','From the RHS register'],['same','From your other plant of the same kind'],['group',`Like your other ${g} plants`],['typical',`Typical for ${g}`]].filter(([k])=>by[k]),R=E.rhs||{};
+ const note=R.busy?'<div>Checking the RHS register…</div>':R.note?`<div>${R.note}</div>`:'',ch=(R.choices||[]).length?`<div style="margin-top:6px"><b>${R.other?'The RHS register lists that name here:':'Not in the RHS register under that spelling. Did you mean:'}</b></div><div class="acts">${R.choices.map(c=>`<button type="button" class="ghost" data-rhs="${esc(c.id)}">${esc((R.other?c.genus+' ':'')+c.epithet)}</button>`).join('')}</div>`:'';
+ b.classList.toggle('hidden',!L.length&&!note&&!ch);if(!L.length&&!note&&!ch){b.innerHTML='';b.dataset.h='';return}
+ const html=`${L.length?`<div><b>Filled in for you.</b> Change anything that isn't right.</div>${L.map(([k,t])=>`<div>${t}: ${esc(by[k].join(', '))}</div>`).join('')}`:''}${note}${ch}${L.length?'<div class="acts"><button type="button" class="ghost" id="autoUndo">Clear what was filled in</button></div>':''}`;if(b.dataset.h===html)return;b.dataset.h=html;b.innerHTML=html;   // redrawing would swallow a tap in progress
+ b.querySelectorAll('[data-rhs]').forEach(x=>x.onclick=()=>rhsFill(x.dataset.rhs));
+ if($('autoUndo'))$('autoUndo').onclick=()=>{Object.keys(E.auto).forEach(k=>{if($(FIELDS[k]).value.trim()===E.auto[k]){if(k==='group')buildGroupSelect('');else $(FIELDS[k]).value=''}});E.auto={};E.from={};E.rhs=null;E.noAuto=true;showAuto()}}
+// Look this one orchid up in the RHS register. id: she picked one from the list.
+function rhsFill(id){if(!E||E.noAuto||S.srv<6)return Promise.resolve();const e=E,g=$('f_group').value.trim(),gx=$('f_grex').value.trim(),key=id||g+'|'+gx.toLowerCase();
+ if(e.rhs&&e.rhs.key!==key){setAuto('parentage','','rhs');setAuto('registered','','rhs')}   // details of a name that has since changed
+ if(!id&&(!g||!gx||($('f_parentage').value.trim()&&$('f_registered').value.trim())))return Promise.resolve();
+ if(e.rhs&&e.rhs.key===key&&!e.rhs.failed)return e.rhs.wait||Promise.resolve();
+ const r=e.rhs={key,busy:true};showAuto();
+ r.wait=api('lookupRHS',g,gx,id||'').then(x=>{if(E!==e||e.rhs!==r)return;r.busy=false;const m=x.match;
+   if(!m){r.choices=x.choices;r.other=x.choices.length&&!sameName(x.choices[0].genus,g);if(!x.choices.length)r.note='The RHS register has no match for that name. Check the spelling on the tag.';showAuto();return}
+   if(id){e.pick=$('f_name').value.trim();$('f_grex').value=m.epithet;e.auto.grex=m.epithet;e.from.grex='rhs'}else if(sameName(m.epithet,gx)&&e.auto.grex===gx){$('f_grex').value=m.epithet;e.auto.grex=m.epithet}
+   const known=p=>p[1]&&!/^(na|uk|unknown)$/i.test(p[1]),pn=p=>known(p)?(sameName(p[0],m.genus)?'':p[0]+' ')+p[1]:'unknown';
+   if(known(m.seed)||known(m.pollen))setAuto('parentage',pn(m.seed)+' × '+pn(m.pollen),'rhs');
+   const by=m.registrant&&!/^o\/u$/i.test(m.registrant)?m.registrant:'';if(by||m.year)setAuto('registered',[by,m.year].filter(Boolean).join(', '),'rhs');
+   const N=[];if(!known(m.seed)&&!known(m.pollen))N.push(/^[a-z×]/.test(m.epithet)?'Found in the RHS register. It’s a species, so it has no parents listed.':'Found in the RHS register, but it lists no parents.');
+   if(m.synonym)N.push('RHS note: '+esc(m.synonym));if(!sameName(m.genus,g))N.push(`RHS lists it as <b>${esc(m.genus+' '+m.epithet)}</b>. Your group was left as ${esc(g)}.`);r.note=N.join('<br>');
+   fillFromLikeQuiet();showAuto()})
+  .catch(err=>{if(E!==e||e.rhs!==r)return;r.busy=false;r.failed=true;r.note=/Not connected/.test(err.message)?'Looking it up needs an internet connection.':'The RHS register couldn’t be reached just now. Tap <b>Fill in what you can</b> to try again.';showAuto()});
+ return r.wait}
+const fillFromLikeQuiet=()=>{if(E.isNew)fillFromLike()};
+async function fillAll(){E.noAuto=false;if(E.rhs&&!E.rhs.busy)E.rhs=null;const had=new Set(Object.keys(E.auto));fillFromName();fillFromLike();await busy('Looking it up…',()=>rhsFill()||Promise.resolve());if(!E)return;
+ const n=Object.keys(E.auto).filter(k=>!had.has(k)),C=E.rhs&&E.rhs.choices&&E.rhs.choices.length;
+ toast(n.length?`Filled in ${n.length} box${n.length===1?'':'es'}. See the pink box, then Save.`:C?'Pick the right name from the pink box':$('f_name').value.trim()||$('f_grex').value.trim()?'Nothing new to fill in':'Type a name and choose a group first',4500);
+ if(!$('autoHint').classList.contains('hidden'))$('autoHint').scrollIntoView({block:'center',behavior:'smooth'})}
 
 /* ---------- pot labels ---------- */
 function qrSVG(t){const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+4} ${y+4}h1v1h-1z`;return `<svg viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="Code to scan"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
@@ -1287,7 +1319,7 @@ const field=(k,v)=>v?`<div><b>${k}</b>${esc(v)}</div>`:'';
 function logPrint(o,k){const l=(o[k]||[]).filter(e=>e.date||e.text).sort((a,b)=>(a.date||'').localeCompare(b.date||''));if(!l.length)return'';
  return `<div class="ps"><b>${LOGS[k]}</b><ul class="plog">${l.map(e=>`<li><span class="d">${esc(fmtDate(e.date)||'No date')}</span>${esc(e.text)}</li>`).join('')}</ul></div>`}
 function bodyPrint(o,pub){
- return `${o.grex&&fullName(o)!==displayName(o)?`<div style="font-style:italic;color:#555">${esc(fullName(o))}</div>`:''}${o.parentage?`<div style="color:#555">${esc(o.parentage)}</div>`:''}<div class="kv">${field('Location',o.location)}${field('Temperature range',o.tempRange)}${field('Light level',o.lightLevel)}</div><div class="kv">${pub?'':field('Origin (where I got it)',o.origin)+field('Price',o.price)}${field(pub?'In the collection since':'Date',fmtDate(o.acquired))}${o.status==='deceased'?field('Date died',fmtDate(o.diedDate)):''}${!pub&&o.status==='gone'?field(o.goneHow||'Left',[o.goneTo,fmtDate(o.goneDate),o.gonePrice].filter(Boolean).join(' · ')):''}</div>
+ return `${o.grex&&fullName(o)!==displayName(o)?`<div style="font-style:italic;color:#555">${esc(fullName(o))}</div>`:''}${o.parentage?`<div style="color:#555">${esc(o.parentage)}</div>`:''}${o.registered?`<div style="color:#555">Registered by ${esc(o.registered)}</div>`:''}<div class="kv">${field('Location',o.location)}${field('Temperature range',o.tempRange)}${field('Light level',o.lightLevel)}</div><div class="kv">${pub?'':field('Origin (where I got it)',o.origin)+field('Price',o.price)}${field(pub?'In the collection since':'Date',fmtDate(o.acquired))}${o.status==='deceased'?field('Date died',fmtDate(o.diedDate)):''}${!pub&&o.status==='gone'?field(o.goneHow||'Left',[o.goneTo,fmtDate(o.goneDate),o.gonePrice].filter(Boolean).join(' · ')):''}</div>
  <div class="kv">${field('Light',o.light)}${field('Water',o.water)}${field('Fertilizer',o.fertilizer)}${field('Temperature',o.temperature)}${field('Rest',o.rest)}</div>
  ${o.status==='living'&&schedLines(o).length?`<div class="kv">${schedLines(o).map(([k,v])=>field(k,v)).join('')}</div>`:''}
  ${o.diedCause?`<div class="ps"><b>What happened</b><div>${esc(o.diedCause)}</div></div>`:''}
@@ -1416,9 +1448,11 @@ $('eSave').onclick=$('eSaveTop').onclick=saveEdit;
 $('form').onsubmit=e=>{e.preventDefault();saveEdit()};
 $('f_loc_sel').onchange=e=>{const v=e.target.value,inp=$('f_location');if(v==='__new'){inp.value='';inp.classList.remove('hidden');inp.focus()}else{inp.value=v;inp.classList.add('hidden')}};
 ['f_grex','f_cultivar','f_group'].forEach(i=>$(i).addEventListener('input',updateFullNameHint));$('f_group_sel').addEventListener('change',()=>setTimeout(updateFullNameHint));
-$('f_group_sel').onchange=e=>{const v=e.target.value,inp=$('f_group');if(v==='__new'){inp.value='';inp.classList.remove('hidden');inp.focus()}else{inp.value=v;inp.classList.add('hidden');if(E&&E.isNew)fillFromLike()}};
-$('f_name').addEventListener('change',()=>{if(E&&!E.noAuto){fillFromName();if(E.isNew)fillFromLike()}});$('f_grex').addEventListener('change',()=>{if(E&&!E.noAuto){fillParents();if(E.isNew)fillFromLike()}});$('f_parentage').addEventListener('input',updateFullNameHint);
-$('eAuto').onclick=()=>{E.noAuto=false;fillFromName();fillFromLike();if(!Object.keys(E.auto).length)toast('Nothing more to fill in yet. Try adding a name and group first.',4000)};
+$('f_group_sel').onchange=e=>{const v=e.target.value,inp=$('f_group');if(v==='__new'){inp.value='';inp.classList.remove('hidden');inp.focus()}else{inp.value=v;inp.classList.add('hidden');autoRun()}};let autoT=0;
+function autoRun(){clearTimeout(autoT);if(!E||E.noAuto||$('editView').classList.contains('hidden'))return;const now=$('f_name').value.trim()+'|'+$('f_group').value;if(E.ran===now)return;E.ran=now;if(E.isNew||$('f_name').value.trim()!==(E.o.name||''))fillFromName();if(E.isNew)fillFromLike();rhsFill()}
+$('f_name').addEventListener('input',()=>{clearTimeout(autoT);autoT=setTimeout(autoRun,1500)});
+$('f_name').addEventListener('change',autoRun);$('f_grex').addEventListener('change',()=>{if(E&&!E.noAuto){fillParents();if(E.isNew)fillFromLike();rhsFill()}});$('f_parentage').addEventListener('input',updateFullNameHint);
+$('eAuto').onclick=fillAll;
 $('addPhotosBtn').onclick=()=>$('photoInput').click();
 $('photoInput').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length){toast('Adding photos…');await addPhotos(fs)}};
 $('form').addEventListener('click',e=>{
