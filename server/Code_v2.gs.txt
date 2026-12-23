@@ -35,6 +35,9 @@ const PHOTO_COLS = ['Photo ID','Orchid ID','Orchid name','Photo date','Caption',
 const WISH_TAB = 'Wish list';
 const WISH_COLS = { id: 'ID', name: 'Name', group: 'Group', grex: 'Species / grex', cultivar: 'Cultivar', parentage: 'Parentage', priority: 'How much I want it',
   source: 'Where to find it', price: 'Price', link: 'Web link', notes: 'Notes', status: 'Status', orchidId: 'Orchid ID (once I got it)', added: 'Added', updated: 'Last updated' };
+const ROUTINE_TAB = 'Care routines';
+const ROUTINE_COLS = { id: 'ID', scope: 'For', value: 'Which one', waterGrow: 'Water every (days)', waterRest: 'Water every (days, rest season)', feedGrow: 'Fertilize every (days)', feedRest: 'Fertilize every (days, rest season)',
+  restFrom: 'Rest season from (month)', restTo: 'Rest season to (month)', repotMonths: 'Repot every (months)', lastWatered: 'Last watered', lastFed: 'Last fertilized', status: 'Status', updated: 'Last updated' };
 const CARE_TAB = 'Care log';
 const CARE_COLS = ['Entry ID','Batch','Date','Orchid ID','Orchid name','What','Date before this','Undone','Logged'];
 const LOG_FIELDS = ['blooms','repots','pests'];
@@ -61,7 +64,7 @@ function doPost(e) {
     const fns = { ping: function () { return true; }, getAll: getAll, saveOrchid: saveOrchid, moveOrchid: moveOrchid,
       addPhoto: addPhoto, updatePhotos: updatePhotos, removePhoto: removePhoto, getImages: getImages, backupNow: backupNow,
       importFromV1: importFromV1, v1Summary: v1Summary,
-      saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, careHistory: careHistory };
+      saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, saveRoutine: saveRoutine, setLocation: setLocation, setCareOff: setCareOff, careHistory: careHistory };
     if (!fns[req.fn]) throw new Error('Unknown action');
     out = { ok: true, result: fns[req.fn].apply(null, req.args || []) };
   } catch (err) {
@@ -77,7 +80,7 @@ function setup() {
   Logger.log('Photos folder: ' + info.photosUrl);
 }
 
-const SETUP_VERSION = 'v2-2';  // bump when tabs or columns are added
+const SETUP_VERSION = 'v2-3';  // bump when tabs or columns are added
 // Version 1's spreadsheet. Version 2 only ever READS it (importFromV1); it never writes to it.
 const V1_SHEET_ID = '__V1_SHEET_ID__';
 
@@ -100,6 +103,7 @@ function setup_() {
   Object.keys(TAB).forEach(function (st) { ensureTab_(ss, TAB[st], FIELDS_BY_TAB[st].map(function (f) { return COLS[f]; }), st === 'trash' ? '#777777' : st === 'deceased' ? '#5b5b5b' : st === 'gone' ? '#a3215f' : '#5b2a5e'); });
   ensureTab_(ss, PHOTO_TAB, PHOTO_COLS, '#2f6b3e');
   ensureTab_(ss, WISH_TAB, Object.keys(WISH_COLS).map(function (k) { return WISH_COLS[k]; }), '#b8860b');
+  ensureTab_(ss, ROUTINE_TAB, Object.keys(ROUTINE_COLS).map(function (k) { return ROUTINE_COLS[k]; }), '#2b6a8a');
   ensureTab_(ss, CARE_TAB, CARE_COLS, '#2b6a8a');
   if (!props.getProperty('CAL_CODE')) props.setProperty('CAL_CODE', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
   const first = ss.getSheetByName('Sheet1');
@@ -240,7 +244,7 @@ function getAll() {
         caption: str_(r[hm.idx['Caption']]), thumb: str_(r[hm.idx['Thumbnail ID']]), added: str_(r[hm.idx['Added']]) });
     });
   }
-  return { v: 2, wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
+  return { v: 3, routines: routines_(ss), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
     photosUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'),
     backupsUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('BACKUP_FOLDER') };
 }
@@ -426,25 +430,31 @@ function isOwnPhoto_(id) {
 }
 
 /* ---------------- wish list ---------------- */
-function wishes_(ss) {
-  const t = readTab_(ss.getSheetByName(WISH_TAB));
-  return t.rows.map(function (r) { const w = {}; Object.keys(WISH_COLS).forEach(function (k) { const i = t.head.indexOf(WISH_COLS[k]); w[k] = i < 0 ? '' : r[i]; }); return w; });
+function wishes_(ss) { return listTab_(ss.getSheetByName(WISH_TAB), WISH_COLS); }
+function listTab_(sh, cols) {
+  const t = readTab_(sh);
+  return t.rows.map(function (r) { const w = {}; Object.keys(cols).forEach(function (k) { const i = t.head.indexOf(cols[k]); w[k] = i < 0 ? '' : r[i]; }); return w; });
+}
+// add or update one row; anything not sent stays as it was
+function saveRow_(sh, cols, w) {
+  const hm = headerMap_(sh); const r = findRow_(sh, w.id);
+  const keep = r > 0 ? sh.getRange(r, 1, 1, hm.list.length).getValues()[0] : null;
+  const row = hm.list.map(function (h, i) {
+    const f = Object.keys(cols).filter(function (k) { return cols[k] === h; })[0];
+    if (f && w[f] !== undefined) return String(w[f] == null ? '' : w[f]);
+    return keep ? str_(keep[i]) : '';
+  });
+  if (r > 0) sh.getRange(r, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  Object.keys(cols).forEach(function (k) { w[k] = row[hm.idx[cols[k]]] || ''; });
+  return w;
 }
 // status: 'wanted' | 'got' | 'removed'. Rows are never deleted.
 function saveWish(w) {
   ready_();
   return withLock_(function () {
-    const sh = ss_().getSheetByName(WISH_TAB); const hm = headerMap_(sh); const r = findRow_(sh, w.id);
-    const keep = r > 0 ? sh.getRange(r, 1, 1, hm.list.length).getValues()[0] : null;
-    w.updated = now_(); w.status = w.status || 'wanted'; if (!keep) w.added = today_();
-    const row = hm.list.map(function (h, i) {
-      const f = Object.keys(WISH_COLS).filter(function (k) { return WISH_COLS[k] === h; })[0];
-      if (f && w[f] !== undefined) return String(w[f] == null ? '' : w[f]);
-      return keep ? str_(keep[i]) : '';
-    });
-    if (r > 0) sh.getRange(r, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
-    Object.keys(WISH_COLS).forEach(function (k) { w[k] = row[hm.idx[WISH_COLS[k]]] || ''; });
-    return w;
+    const sh = ss_().getSheetByName(WISH_TAB);
+    w.updated = now_(); w.status = w.status || 'wanted'; if (findRow_(sh, w.id) < 0) w.added = today_();
+    return saveRow_(sh, WISH_COLS, w);
   });
 }
 
@@ -470,32 +480,72 @@ function setSkip_(o, kind, until) {
   if (until) parts.push(kind + ':' + until);
   return parts.join(', ');
 }
-// kind: 'water' | 'feed'
-function logCare(ids, kind, date) {
+function routines_(ss) { return listTab_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS).filter(function (r) { return r.status !== 'removed'; }); }
+// A routine covers a location, a group or the whole collection. Removed ones stay in the spreadsheet, marked "removed".
+function saveRoutine(r) {
+  ready_();
+  return withLock_(function () {
+    r.updated = now_(); r.status = r.status || 'active';
+    delete r.lastWatered; delete r.lastFed;                        // only the care buttons change these
+    return saveRow_(ss_().getSheetByName(ROUTINE_TAB), ROUTINE_COLS, r);
+  });
+}
+function setLocation(ids, location) {
+  ready_();
+  return withLock_(function () { return editLiving_(ids.map(String), function () { return { location: String(location || '').trim() }; }); });
+}
+// Hides reminders everywhere. Schedules, routines and the care log are all kept.
+function setCareOff(off) { PropertiesService.getScriptProperties().setProperty('CARE_OFF', off ? 'yes' : ''); return !!off; }
+
+// kind: 'water' | 'feed'. routineId: set when the whole routine was done. later: orchids left out of it, to ask about again on "again".
+function logCare(ids, kind, date, routineId, later, again) {
   ready_();
   const f = LAST_FIELD[kind]; if (!f) throw new Error('Unknown kind of care');
   return withLock_(function () {
-    const batch = Utilities.getUuid(); const log = []; date = date || today_();
-    const done = editLiving_(ids.map(String), function (o) {
-      log.push([Utilities.getUuid(), batch, date, o.id, o.name || o.grex, kind === 'water' ? 'Watered' : 'Fertilized', o[f] || '', '', now_()]);
+    const batch = Utilities.getUuid(); const log = []; const what = kind === 'water' ? 'Watered' : 'Fertilized'; const ss = ss_(); let routine = null;
+    date = date || today_(); ids = ids.map(String); later = (later || []).map(String);
+    const done = editLiving_(ids.concat(later), function (o) {
+      if (ids.indexOf(o.id) < 0) {
+        log.push([Utilities.getUuid(), batch, date, o.id, o.name || o.grex, 'Left out', o.careSkip || '', '', now_()]);
+        return { careSkip: setSkip_(o, kind, again) };
+      }
+      log.push([Utilities.getUuid(), batch, date, o.id, o.name || o.grex, what, o[f] || '', '', now_()]);
       const c = { careSkip: setSkip_(o, kind, '') };
       c[f] = o[f] && o[f] > date ? o[f] : date;
       return c;
     });
-    const sh = ss_().getSheetByName(CARE_TAB);
+    if (routineId) {
+      const was = routines_(ss).filter(function (r) { return r.id === routineId; })[0];
+      if (was) {
+        log.push([Utilities.getUuid(), batch, date, 'R:' + was.id, 'Routine: ' + (was.value || 'Whole collection'), what, was[f] || '', '', now_()]);
+        const u = { id: was.id }; u[f] = was[f] && was[f] > date ? was[f] : date;
+        routine = saveRow_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS, u);
+      }
+    }
+    const sh = ss.getSheetByName(CARE_TAB);
     if (log.length) room_(sh, sh.getLastRow() + log.length);
     if (log.length) sh.getRange(sh.getLastRow() + 1, 1, log.length, CARE_COLS.length).setValues(log);
-    return { batch: batch, orchids: done };
+    return { batch: batch, orchids: done, routine: routine };
   });
 }
 function undoCare(batch) {
   return withLock_(function () {
-    const sh = ss_().getSheetByName(CARE_TAB); const n = sh.getLastRow(); if (n < 2) return [];
-    const rng = sh.getRange(2, 1, n - 1, CARE_COLS.length); const rows = rng.getValues(); const back = {}; let f = '';
-    rows.forEach(function (r) { if (String(r[1]) === String(batch) && !String(r[7])) { back[String(r[3])] = str_(r[6]); f = r[5] === 'Watered' ? 'lastWatered' : 'lastFed'; r[7] = 'undone'; } });
-    if (!f) return [];
-    rng.setValues(rows.map(function (r) { return r.map(str_); }));
-    return editLiving_(Object.keys(back), function (o) { const c = {}; c[f] = back[o.id]; return c; });
+    const ss = ss_(); const sh = ss.getSheetByName(CARE_TAB); const n = sh.getLastRow(); if (n < 2) return { orchids: [], routine: null };
+    const top = Math.max(2, n - 1999); const rows = sh.getRange(top, 1, n - top + 1, CARE_COLS.length).getValues();   // only recent entries can be undone
+    const back = {}; const skips = {}; let f = ''; let rid = ''; let rwas = '';
+    rows.forEach(function (r) {
+      if (String(r[1]) !== String(batch) || String(r[7])) return;
+      const id = String(r[3]);
+      if (r[5] === 'Left out') skips[id] = str_(r[6]);
+      else { f = r[5] === 'Watered' ? 'lastWatered' : 'lastFed'; if (id.indexOf('R:') === 0) { rid = id.slice(2); rwas = str_(r[6]); } else back[id] = str_(r[6]); }
+      r[7] = 'undone';
+    });
+    if (!f) return { orchids: [], routine: null };
+    sh.getRange(top, 8, rows.length, 1).setValues(rows.map(function (r) { return [str_(r[7])]; }));
+    const orchids = editLiving_(Object.keys(back).concat(Object.keys(skips)), function (o) { const c = {}; if (back[o.id] !== undefined) c[f] = back[o.id]; else c.careSkip = skips[o.id]; return c; });
+    let routine = null;
+    if (rid) { const u = { id: rid }; u[f] = rwas; routine = saveRow_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS, u); }
+    return { orchids: orchids, routine: routine };
   });
 }
 function skipCare(ids, kind, until) {
@@ -510,34 +560,54 @@ function setSchedule(ids, fields) {
 }
 function careHistory(id) {
   const t = readTab_(ss_().getSheetByName(CARE_TAB));
-  return t.rows.filter(function (r) { return r[3] === String(id) && !r[7]; }).map(function (r) { return { date: r[2], what: r[5] }; })
+  return t.rows.filter(function (r) { return r[3] === String(id) && !r[7] && r[5] !== 'Left out'; }).map(function (r) { return { date: r[2], what: r[5] }; })
     .sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 200);
 }
 
 /*CARE-RULES (the same lines are in the app's page)*/
 function addDays(s, n) { const p = s.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
 function addMonths(s, n) { const p = s.split('-'); const y = +p[0], m = +p[1] - 1 + n; const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m, Math.min(+p[2], last))).toISOString().slice(0, 10); }
-function inRest(o, day) { const a = +o.restFrom, b = +o.restTo, m = +day.slice(5, 7); if (!a || !b) return false; return a <= b ? m >= a && m <= b : m >= a || m <= b; }
-// days between waterings (or feedings) on that day; 0 = paused, null = no reminder set
-function careEvery(o, kind, day) {
-  const g = kind === 'water' ? o.waterGrow : o.feedGrow, r = kind === 'water' ? o.waterRest : o.feedRest;
-  const v = inRest(o, day) && String(r == null ? '' : r) !== '' ? r : g;
-  return String(v == null ? '' : v) === '' ? null : Math.max(0, parseInt(v, 10) || 0);
-}
+function inRest(p, day) { const a = +p.from, b = +p.to, m = +day.slice(5, 7); if (!a || !b) return false; return a <= b ? m >= a && m <= b : m >= a || m <= b; }
+function given(v) { return String(v == null ? '' : v) !== ''; }
 function skipUntil(o, kind) { const m = String(o.careSkip || '').match(new RegExp('(?:^|[, ])' + kind + ':(\\d{4}-\\d{2}-\\d{2})')); return m ? m[1] : ''; }
 function lastRepot(o) { return (o.repots || []).map(function (e) { return e.date; }).filter(Boolean).sort().pop() || o.acquired || ''; }
+const PLAN_KEYS = { water: ['waterGrow', 'waterRest', 'lastWatered'], feed: ['feedGrow', 'feedRest', 'lastFed'], repot: ['repotMonths', 'repotMonths', ''] };
+// The schedule one orchid follows for one kind of care: its own if filled in, else the routine for its location, then its group, then the whole collection.
+function carePlan(o, kind, routines) {
+  const K = PLAN_KEYS[kind]; const has = function (x) { return given(x[K[0]]) || given(x[K[1]]); }; const t = function (v) { return String(v || '').trim(); };
+  let r = null; const own = has(o);
+  if (!own) ['location', 'group', 'all'].forEach(function (sc) {
+    if (!r) r = (routines || []).filter(function (x) { return x.scope === sc && has(x) && (sc === 'all' || (t(o[sc]) && t(o[sc]) === t(x.value))); })[0] || null;
+  });
+  if (!own && !r) return null;
+  const s = own ? o : r; const rest = o.restFrom && o.restTo ? o : s;
+  const p = { kind: kind, grow: s[K[0]], rest: s[K[1]], from: rest.restFrom, to: rest.restTo, routine: own ? '' : r.id, skip: skipUntil(o, kind) };
+  if (kind === 'repot') { p.last = lastRepot(o); return p; }
+  const mine = o[K[2]] || '', theirs = r ? r[K[2]] || '' : '';
+  p.last = mine;
+  if (theirs) {
+    // Follow the routine's rhythm, unless this one was done on its own close to (or after) the routine's next day.
+    const n = careEvery(p, theirs) || 0; p.last = theirs;
+    if (mine > theirs && mine >= addDays(theirs, n - Math.floor(n / 2))) p.last = mine;
+  }
+  return p;
+}
+// a routine by itself, to see when its next day is
+function routinePlan(r, kind) { const K = PLAN_KEYS[kind]; return { kind: kind, grow: r[K[0]], rest: r[K[1]], from: r.restFrom, to: r.restTo, routine: r.id, skip: '', last: r[K[2]] || '' }; }
+// days between waterings (or feedings) on that day; 0 = paused, null = no reminder set
+function careEvery(p, day) { const v = inRest(p, day) && given(p.rest) ? p.rest : p.grow; return given(v) ? Math.max(0, parseInt(v, 10) || 0) : null; }
 // next day this is due, on or after "from": { on: day to do it, since: day it first became due }; null = never
-function careNext(o, kind, from, last) {
-  const skip = skipUntil(o, kind);
-  if (kind === 'repot') {
-    const n = parseInt(o.repotMonths, 10); if (!n) return null;
-    const l = lastRepot(o); let due = l ? addMonths(l, n) : from; if (skip > due) due = skip;
+function careNext(p, from, last) {
+  if (!p) return null;
+  const again = last !== undefined; if (!again) last = p.last;
+  if (p.kind === 'repot') {
+    const n = parseInt(p.grow, 10); if (!n || !last) return null;   // no date to count from yet
+    let due = addMonths(last, n); if (p.skip > due) due = p.skip;
     return { on: due > from ? due : from, since: due };
   }
-  if (last === undefined) last = kind === 'water' ? o.lastWatered : o.lastFed;
   for (let i = 0, d = from; i < 400; i++, d = addDays(d, 1)) {
-    const n = careEvery(o, kind, d); if (!n) continue;
-    let due = last ? addDays(last, n) : from; if (skip > due) due = skip;
+    const n = careEvery(p, d); if (!n) continue;
+    const due = !again && p.skip ? p.skip : last ? addDays(last, n) : from;
     if (due <= d) return { on: d, since: i ? d : due };
   }
   return null;
@@ -547,15 +617,16 @@ function careNext(o, kind, from, last) {
 function careCalendar_() {
   ready_();
   const from = today_(); const end = addDays(from, 60); const days = {}; const L = { water: 'Water', feed: 'Fertilize', repot: 'Repot' };
-  getAll().orchids.filter(function (o) { return o.status === 'living'; }).forEach(function (o) {
+  const all = getAll(); const names = {}; all.routines.forEach(function (r) { names[r.id] = r.value || 'Whole collection'; });
+  if (!all.careOff) all.orchids.filter(function (o) { return o.status === 'living'; }).forEach(function (o) {
     const nm = o.name || [o.group, o.grex].filter(Boolean).join(' ') || 'Unnamed orchid';
     ['water','feed','repot'].forEach(function (k) {
-      let x = careNext(o, k, from);
+      const p = carePlan(o, k, all.routines); let x = careNext(p, from);
       while (x && x.on <= end) {
-        ((days[x.on] = days[x.on] || {})[k] = days[x.on][k] || []).push(nm + (o.location ? ' (' + o.location + ')' : ''));
+        const d = days[x.on] = days[x.on] || {}; const g = d[k] = d[k] || {}; const who = p.routine && k !== 'repot' ? names[p.routine] : '';
+        (g[who] = g[who] || []).push(nm + (o.location && !who ? ' (' + o.location + ')' : ''));
         if (k === 'repot') break;
-        const p = {}; Object.keys(o).forEach(function (f) { p[f] = o[f]; }); p.careSkip = '';
-        x = careNext(p, k, addDays(x.on, 1), x.on);
+        x = careNext(p, addDays(x.on, 1), x.on);
       }
     });
   });
@@ -565,8 +636,13 @@ function careCalendar_() {
   const v = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Orchid Journal//Care//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Orchid care','NAME:Orchid care','REFRESH-INTERVAL;VALUE=DURATION:PT6H','X-PUBLISHED-TTL:PT6H'];
   Object.keys(days).sort().forEach(function (d) {
     ['water','feed','repot'].forEach(function (k) {
-      const l = days[d][k]; if (!l) return; l.sort();
-      const t = L[k] + ' ' + (l.length === 1 ? l[0] : l.length + ' orchids');
+      const g = days[d][k]; if (!g) return; const parts = []; const l = [];
+      Object.keys(g).sort().forEach(function (who) {
+        g[who].sort();
+        if (who) { parts.push(who + ' (' + g[who].length + ')'); l.push(who + ': ' + g[who].join(', ')); }
+        else { parts.push(g[who].length > 2 ? g[who].length + ' orchids' : g[who].join(', ')); g[who].forEach(function (n) { l.push(n); }); }
+      });
+      const t = L[k] + ': ' + parts.join(', ');
       v.push('BEGIN:VEVENT', 'UID:' + d + '-' + k + '@orchid-journal', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + addDays(d, 1).replace(/-/g, ''),
         fold('SUMMARY:' + e(t)), fold('DESCRIPTION:' + e(l.join('\n'))), 'TRANSP:TRANSPARENT',
         'BEGIN:VALARM', 'ACTION:DISPLAY', fold('DESCRIPTION:' + e(t)), 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT');
