@@ -71,7 +71,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
  <div class="wrap">
   <div class="top">
    <div><h1>Orchid Journal <small style="display:inline;font-size:15px;color:#f3c6df;vertical-align:middle">Version 2 preview</small></h1><small id="sub">Loading…</small></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="menu" id="ownBtn">Do I own this?</button><button class="menu" id="scanBtn">Scan</button><button class="menu cr" id="careBtn">Care due</button><button class="menu" id="bloomBtn">Blooms</button><button class="menu" id="timeBtn">Photos</button><button class="menu r4" id="showBtn">Shows</button><button class="menu" id="dashBtn">Dashboard</button><button class="menu" id="helpBtn" aria-label="Help">Help</button><button class="menu" id="printBtn">Print</button><button class="menu" id="menuBtn">Spreadsheet</button></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="menu" id="ownBtn">Do I own this?</button><button class="menu" id="scanBtn">Scan</button><button class="menu r3" id="careBtn">Care</button><button class="menu" id="bloomBtn">Blooms</button><button class="menu" id="timeBtn">Photos</button><button class="menu r4" id="showBtn">Shows</button><button class="menu" id="dashBtn">Dashboard</button><button class="menu" id="helpBtn" aria-label="Help">Help</button><button class="menu" id="printBtn">Print</button><button class="menu" id="menuBtn">Spreadsheet</button></div>
   </div>
   <div class="tabs" role="tablist">
    <button role="tab" id="tabLiving" aria-selected="true">Collection</button>
@@ -138,7 +138,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 .offbar{background:#7a4b00;color:#fff;padding:10px 16px;font-size:15px;font-weight:600;text-align:center}
 .own-r{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:var(--field);border:1px solid var(--line);font-weight:400;padding:8px 12px;min-height:52px}
 .own-r b{display:block}.own-r small{color:var(--mute)}.own-r .tag{margin:0;flex:none}
-body.no-r4 .r4,body.no-tag .rt,body.old-srv .r2,body.care-off .cr{display:none!important}
+body.no-r3 .r3,body.no-r4 .r4,body.no-tag .rt,body.old-srv .r2,body.care-off .cr{display:none!important}
 .job{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.job b.t{font-size:18px;display:block}.job small{color:var(--mute);display:block}.job .late{color:var(--pink);font-weight:700}
 .job details{margin-top:8px}.job summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--pink)}.job summary::before{content:"▸";margin-right:8px}.job details[open] summary::before{content:"▾"}.job .dr{background:var(--card);margin-bottom:6px}
 .menu .n{display:inline-block;background:var(--pink);border-radius:99px;padding:0 8px;margin-left:6px;font-size:14px}
@@ -208,20 +208,21 @@ body.no-r4 .r4,body.no-tag .rt,body.old-srv .r2,body.care-off .cr{display:none!i
  <div class="bar"><div class="wrap"><button id="eCancel">Cancel</button><button id="eSaveTop" style="background:var(--pink)">Save</button><span class="t" id="eTitle">New orchid</span></div></div>
  <main class="wrap">
   <form class="form" id="form" autocomplete="off">
-   <p class="rt" style="margin:14px 0 0"><button type="button" class="ghost" id="eTag">Scan the plant tag</button></p>
+   <div class="acts" style="margin:14px 0 0"><button type="button" class="ghost rt" id="eTag">Scan the plant tag</button><button type="button" class="ghost" id="eAuto">Fill in what you can</button></div>
    <fieldset><legend>The plant</legend>
     <div class="row">
      <div><label for="f_group_sel">Group</label><select id="f_group_sel"></select><input id="f_group" class="hidden" placeholder="Type the new group name" style="margin-top:8px"><label for="f_section" style="margin-top:12px">Section</label><input id="f_section"></div>
-     <div><label for="f_name">Name</label><input id="f_name" placeholder="Leave blank to use the full name below"></div>
+     <div><label for="f_name">Name</label><input id="f_name" placeholder="e.g. Paph. Maudiae 'Coloratum'"></div>
     </div>
+    <div class="ins hidden" id="autoHint"></div>
     <div class="row">
      <div><label for="f_grex">Species / grex</label><input id="f_grex" list="grexes" placeholder="e.g. Maudiae or violacea" autocapitalize="words"></div>
      <div><label for="f_cultivar">Cultivar</label><input id="f_cultivar" placeholder="e.g. Coloratum (no quote marks)" autocapitalize="words"></div>
     </div>
-    <div><label for="f_parentage">Parentage</label><input id="f_parentage" placeholder="Seed parent × Pollen parent"></div>
+    <div><label for="f_parentage">Parentage</label><input id="f_parentage" placeholder="Seed parent × Pollen parent"><a id="pLook" class="hidden" target="_blank" rel="noopener" style="display:inline-block;padding:10px 0;color:var(--pink);font-weight:600">Look up the parents in the RHS register</a></div>
     <p class="hint" id="fullNameHint" style="margin-top:8px"></p>
     <div class="row">
-     <div><label for="f_origin">Origin (where I got it)</label><input id="f_origin"></div>
+     <div><label for="f_origin">Origin (where I got it)</label><input id="f_origin" list="origins"></div>
      <div><label for="f_price">Price</label><input id="f_price" inputmode="decimal" placeholder="$"></div>
      <div><label for="f_acquired">Date</label><input id="f_acquired" type="date"></div>
     </div>
@@ -263,7 +264,7 @@ body.no-r4 .r4,body.no-tag .rt,body.old-srv .r2,body.care-off .cr{display:none!i
   </form>
  </main>
  <div class="savebar"><div class="wrap"><button class="ghost" id="eCancel2">Cancel</button><button class="primary" id="eSave">Save orchid</button></div></div>
- <datalist id="groups"></datalist><datalist id="grexes"></datalist>
+ <datalist id="origins"></datalist><datalist id="groups"></datalist><datalist id="grexes"></datalist>
 </div>
 
 <style>
@@ -368,13 +369,13 @@ function paint(el,u){if(!u){el.innerHTML=LEAF_SVG;return}el.innerHTML=`<img src=
 function imgSlot(id,cls=''){if(!id)return LEAF_SVG;const u=img.get(id);if(u)return `<img src="${u}" alt="" class="${cls}">`;requestImages([id]);return `<div class="sp" data-img="${esc(id)}"></div>`}
 
 /* ---------- state ---------- */
-const S={orchids:[],photos:[],tab:'living',q:'',group:'',loc:'',temp:'',sort:'name',openId:null,links:{},offline:false,wishes:[],routines:[],careOff:false,shows:[],canRead:false,srv:1,cal:''};
+const S={orchids:[],photos:[],tab:'living',q:'',group:'',loc:'',temp:'',sort:'name',openId:null,links:{},offline:false,wishes:[],routines:[],careOff:false,shows:[],canRead:false,rhythm:{},srv:1,cal:''};
 const photosOf=id=>S.photos.filter(p=>p.orchidId===id).sort((a,b)=>String(a.added).localeCompare(String(b.added)));
 function coverOf(o){const ps=photosOf(o.id);return ps.find(p=>p.id===o.mainPhoto)||ps.find(p=>p.caption!==TAG_CAP)||ps[0]||null}
 const TAG_CAP='Plant tag';
 const CACHE_KEY='oj-cache:'+API_URL;
 const careOn=()=>S.srv>=3&&!S.careOff;
-function applyData(d){S.orchids=d.orchids;S.photos=d.photos;S.wishes=d.wishes||[];S.srv=d.v||1;S.cal=d.calCode||'';S.routines=d.routines||[];S.careOff=!!d.careOff;S.shows=d.shows||[];S.canRead=!!d.canRead;document.body.classList.toggle('no-r4',S.srv<4);document.body.classList.toggle('no-tag',!S.canRead);document.body.classList.toggle('old-srv',S.srv<2);document.body.classList.toggle('care-off',!careOn());S.links={sheet:d.sheetUrl,photos:d.photosUrl,backups:d.backupsUrl}}
+function applyData(d){S.orchids=d.orchids;S.photos=d.photos;S.wishes=d.wishes||[];S.srv=d.v||1;S.cal=d.calCode||'';S.routines=d.routines||[];S.careOff=!!d.careOff;S.shows=d.shows||[];S.canRead=!!d.canRead;document.body.classList.toggle('no-r3',S.srv<3);document.body.classList.toggle('no-r4',S.srv<4);S.rhythm=d.rhythm||{};document.body.classList.toggle('no-tag',!S.canRead);document.body.classList.toggle('old-srv',S.srv<2);document.body.classList.toggle('care-off',!careOn());S.links={sheet:d.sheetUrl,photos:d.photosUrl,backups:d.backupsUrl}}
 async function load(){const d=await api('getAll');applyData(d);S.offline=false;setOffline();try{localStorage.setItem(CACHE_KEY,JSON.stringify({d,at:Date.now()}))}catch(e){}}
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.d){applyData(c.d);return c.at}}catch(e){}return 0}
 function setOffline(at){const b=$('offBar');if(!S.offline){b.classList.add('hidden');return}
@@ -428,7 +429,7 @@ function careNext(p, from, last) {
   return null;
 }
 function upsert(o){const i=S.orchids.findIndex(x=>x.id===o.id);if(i>=0)S.orchids[i]=o;else S.orchids.push(o);persist()}
-let persistT;function persist(){clearTimeout(persistT);persistT=setTimeout(()=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify({d:{orchids:S.orchids,photos:S.photos,wishes:S.wishes,routines:S.routines,careOff:S.careOff,shows:S.shows,canRead:S.canRead,v:S.srv,calCode:S.cal,sheetUrl:S.links.sheet,photosUrl:S.links.photos,backupsUrl:S.links.backups},at:Date.now()}))}catch(e){}},300)}
+let persistT;function persist(){clearTimeout(persistT);persistT=setTimeout(()=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify({d:{orchids:S.orchids,photos:S.photos,wishes:S.wishes,routines:S.routines,careOff:S.careOff,shows:S.shows,canRead:S.canRead,rhythm:S.rhythm,v:S.srv,calCode:S.cal,sheetUrl:S.links.sheet,photosUrl:S.links.photos,backupsUrl:S.links.backups},at:Date.now()}))}catch(e){}},300)}
 
 /* ---------- list ---------- */
 function searchText(o){return [o.name,o.group,o.section,o.grex,o.cultivar,o.parentage,o.location,o.tempRange,o.lightLevel,fullName(o),o.temperature,o.awards,o.origin,o.price,o.light,o.water,o.fertilizer,o.rest,o.notes,o.diedCause,o.goneTo,o.goneNote,o.goneHow,...['blooms','repots','pests'].flatMap(k=>(o[k]||[]).map(e=>e.text)),...photosOf(o.id).map(p=>p.caption)].join(' ').toLowerCase()}
@@ -439,12 +440,13 @@ function renderList(){
  const by=st=>S.orchids.filter(o=>o.status===st);const L=by('living'),D=by('deceased'),G=by('gone'),T=by('trash');
  $('sub').textContent=`${L.length} in the collection · ${D.length} deceased`;
  $('tabLiving').textContent=`Collection (${L.length})`;$('tabDead').textContent=`Deceased (${D.length})`;$('tabGone').textContent=`Sold / Gifted (${G.length})`;$('tabTrash').textContent=`Trash (${T.length})`;$('tabWish').textContent=`Wish list (${wanted().length})`;
- {const n=jobs(today()).length;$('careBtn').innerHTML='Care due'+(n?`<span class="n">${n}</span>`:'')}
+ {const n=jobs(today()).length;$('careBtn').innerHTML='Care'+(n?`<span class="n">${n}</span>`:'')}
  [['tabLiving','living'],['tabWish','wish'],['tabDead','deceased'],['tabGone','gone'],['tabTrash','trash']].forEach(([b,t])=>$(b).setAttribute('aria-selected',S.tab===t));
  const groups=[...new Set(S.orchids.map(o=>(o.group||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  const fg=$('fGroup');fg.innerHTML='<option value="">All groups</option>'+groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
  fg.value=groups.includes(S.group)?S.group:'';S.group=fg.value;
  const locs=usedLocations();const fl=$('fLoc');fl.innerHTML='<option value="">All locations</option>'+locs.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');fl.value=locs.includes(S.loc)?S.loc:'';S.loc=fl.value;fl.classList.toggle('hidden',!locs.length);
+ $('origins').innerHTML=[...new Set(S.orchids.map(o=>(o.origin||'').trim()).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('');
  $('grexes').innerHTML=[...new Set(S.orchids.map(o=>(o.grex||'').trim()).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('');
  $('groups').innerHTML=[...new Set([...groups,'Phalaenopsis','Cattleya','Dendrobium','Oncidium','Paphiopedilum','Phragmipedium','Vanda','Cymbidium','Miltonia','Miltoniopsis','Masdevallia','Zygopetalum','Brassia','Ludisia','Bulbophyllum','Neofinetia'])].map(g=>`<option value="${esc(g)}">`).join('');
  const W=S.tab==='wish';['fGroup','fLoc','fTemp','fSort'].forEach(x=>W&&$(x).classList.add('hidden'));if(!W)['fGroup','fTemp','fSort'].forEach(x=>$(x).classList.remove('hidden'));$('addBtn').textContent=W?'+ Add wish':'+ Add orchid';
@@ -481,7 +483,7 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
  $('dTitle').textContent=displayName(o);
  const logHTML=k=>{const l=(o[k]||[]).filter(e=>e.date||e.text).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return l.length?`<ul class="log">${l.map(e=>{const sp=k==='pests'?splitPest(e.text):k==='blooms'?splitStage(e.text):{p:'',n:e.text};return `<li><div class="d">${esc(fmtDate(e.date)||'No date')}</div>${sp.p?`<div class="pb">${esc(sp.p)}</div>`:''}${sp.n?`<div class="prose">${esc(sp.n)}</div>`:''}</li>`}).join('')}</ul>`:'<p class="none">Nothing logged yet.</p>'};
- const care=[['Light',o.light],['Water',o.water],['Fertilizer',o.fertilizer],['Temperature',o.temperature],['Rest',o.rest]];
+ const care=[['Light',o.light],['Water',o.water||autoCare(o,'water')],['Fertilizer',o.fertilizer||autoCare(o,'feed')],['Temperature',o.temperature],['Rest',o.rest]];
  const st=o.status,live=st==='living';
  $('detail').innerHTML=`
   ${ps.length?`<div class="gallery">${ps.map(p=>`<figure><div style="aspect-ratio:4/3" data-full="${esc(p.id)}">${imgSlot(p.thumb)}</div>${(p.caption||p.date)?`<figcaption>${esc([fmtDate(p.date),p.caption].filter(Boolean).join(' · '))}</figcaption>`:''}</figure>`).join('')}</div>`:`<div class="nophoto">No photos yet.${st==='trash'?'':' Tap <b>Edit</b> to add some.'}</div>`}${ps.length?'<p style="margin:12px 0 0"><button class="ghost" id="aTime">Photo timeline</button></p>':''}
@@ -606,18 +608,18 @@ const FIELDS={group:'f_group',name:'f_name',grex:'f_grex',cultivar:'f_cultivar',
 function openEdit(id,start,wish){
  const base=id?S.orchids.find(x=>x.id===id):null;
  const o=base?JSON.parse(JSON.stringify(base)):{id:uid(),status:'living',blooms:[],repots:[],pests:[],acquired:today(),...(start||{})};
- E={o,wish,isNew:!base,photos:base?photosOf(id).map(p=>({...p})):[],removed:[]};
+ E={o,wish,auto:{},from:{},isNew:!base,photos:base?photosOf(id).map(p=>({...p})):[],removed:[]};
  $('eTitle').textContent=base?'Edit '+(o.name||'orchid'):'New orchid';
  for(const[k,f]of Object.entries(FIELDS))$(f).value=o[k]??'';
  {const c=base&&base.status==='living'?['water','feed','repot'].map(k=>carePlan({...o,waterGrow:'',waterRest:'',feedGrow:'',feedRest:'',repotMonths:''},k,S.routines)).filter(Boolean):[];const n=[...new Set(c.map(x=>x.routine))].map(routineName);
-  $('routineHint').innerHTML=(n.length?`This orchid follows the <b>${esc(n.join(' and '))}</b> routine. Fill these in only if it needs something different.`:'Most orchids can follow a care routine instead (tap <b>Care due</b> on the main screen). Fill these in only for one that needs its own schedule.')+' For the rest season, 0 means stop.'}
+  $('routineHint').innerHTML=(n.length?`This orchid follows the <b>${esc(n.join(' and '))}</b> routine. Fill these in only if it needs something different.`:'Most orchids can follow a care routine instead (tap <b>Care</b> on the main screen). Fill these in only for one that needs its own schedule.')+' For the rest season, 0 means stop.'}
  buildGroupSelect(o.group||'');buildLocSelect(o.location||'');updateFullNameHint();
  for(const k of Object.keys(LOGS))renderLog(k,o[k]||[]);
- renderPhotos();show('editView');
+ renderPhotos();showAuto();if(!base&&start){fillFromLike()}show('editView');
 }
 function fullName(o){const g=(o.group||'').trim(),x=(o.grex||'').trim(),c=(o.cultivar||'').trim().replace(/^['‘’"]+|['‘’"]+$/g,'');return [g,x,c?`‘${c}’`:''].filter(Boolean).join(' ')}
 function displayName(o){return (o.name||'').trim()||fullName(o)||'Unnamed orchid'}
-function updateFullNameHint(){const fn=fullName({group:$('f_group').value,grex:$('f_grex').value,cultivar:$('f_cultivar').value});$('fullNameHint').textContent=fn&&$('f_grex').value.trim()?'Full name: '+fn:''}
+function updateFullNameHint(){const fn=fullName({group:$('f_group').value,grex:$('f_grex').value,cultivar:$('f_cultivar').value});$('fullNameHint').textContent=fn&&$('f_grex').value.trim()?'Full name: '+fn:'';const gx=$('f_grex').value.trim(),g=$('f_group').value.trim();$('pLook').classList.toggle('hidden',!(gx&&g&&!$('f_parentage').value.trim()));if(gx&&g)$('pLook').href=rhsUrl({group:g,grex:gx})}
 function usedLocations(){return [...new Set(S.orchids.map(o=>(o.location||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
 function buildLocSelect(cur){const all=[...new Set([...usedLocations(),...(cur?[cur]:[])])].sort((a,b)=>a.localeCompare(b));
  const sel=$('f_loc_sel');sel.innerHTML='<option value="">Choose a location…</option>'+all.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')+'<option value="__new">+ New location…</option>';
@@ -654,6 +656,7 @@ async function addPhotos(files){syncPhotoFields();
  for(const f of files){try{const full=await shrink(f,1600,.85),thumb=await shrink(f,480,.8);E.photos.push({id:'new-'+uid(),isNew:true,full,localThumb:thumb,caption:'',date:await photoDate(f)})}catch(e){toast('One photo could not be read')}}
  renderPhotos()}
 async function saveEdit(){
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();   // lets a name just typed fill in its details
  const o=E.o;
  for(const[k,f]of Object.entries(FIELDS))o[k]=$(f).value.trim();
  if((o.restFrom&&!o.restTo)||(!o.restFrom&&o.restTo)){$('f_restto').focus();toast('Choose both the start and end of the rest season',4000);return}
@@ -700,7 +703,8 @@ const HELP_ALL=[
   <li><b>Do I own this?</b> One tap at a show tells you whether you already have a plant, or had it before.</li>
   <li><b>Works without a connection</b> for looking things up.</li>
   <li><b>Copy my data from Version 1</b> (under Spreadsheet) brings in your real collection. Version 1 is never changed.</li>
-  <li class="cr"><b>Care routines:</b> watering and fertilizing by location or group, with a slower rest season, one line per routine on the day, and a calendar for your phone. They can be turned off.</li>
+  <li><b>Fills itself in:</b> type a full name and the parts sort themselves out. A new orchid copies its care from similar ones.</li>
+  <li class="r3"><b>Care:</b> record watering or fertilizing for all your orchids at once from one date. Reminders are optional.</li>
   <li><b>Blooms:</b> what's in bloom, what to expect next, and a bloom calendar.</li>
   <li class="r2"><b>Wish list</b> for orchids you're looking for.</li>
   <li><b>Scan:</b> open an orchid from its pot label<span class="rt">, or read a plant tag to fill in a new record</span>.</li>
@@ -708,16 +712,23 @@ const HELP_ALL=[
   <li><b>Dashboard:</b> your collection in numbers.</li>
   <li><b>Photo timeline:</b> watch a plant change over time, with two photos side by side.</li></ul>
   <div class="tip">This is a preview. Keep using Version 1 for your real records until you decide to switch.</div>`],
- ['care','Care routines and reminders',`<p>Reminders are optional. If you'd rather water by feel, leave them off.</p>
-  <ul><li><b>Set up routines, not orchids:</b> tap <b>Care due</b>, then <b>Care routines</b> and <b>+ New routine</b>. A routine covers a location, a group or the whole collection. A few are usually enough, even for a large collection.</li>
-  <li><b>Which routine applies?</b> The one for the orchid's location. If there isn't one, its group's, then the whole collection's. New orchids and ones you move switch over by themselves.</li>
+ ['care','Recording watering and fertilizing',`<ul><li>Tap <b>Care</b>. Pick the date, choose <b>All my orchids</b>, a location or a group, tick <b>Watered</b>, <b>Fertilized</b> or both, and tap <b>✓ Record</b>. Every orchid's record is filled in for you.</li>
+  <li>Skipped a few? Open <b>Leave some out</b> and untick them. <b>Undo</b> takes back the last one you recorded.</li>
+  <li>Did it a few days ago? Change the date first.</li>
+  <li>After three waterings the app works out your usual pace and shows it on each orchid's page. If the <b>Water</b> or <b>Fertilizer</b> box is blank, that's what appears there.</li></ul>`],
+ ['remind','Care reminders (optional)',`<ul><li>You don't need reminders to record watering. If you'd like a nudge, tap <b>Remind me at that pace</b> when the app offers it, or tap <b>Care</b>, then <b>Care routines</b> and <b>+ New routine</b>.</li>
+  <li><b>A routine</b> covers a location, a group or the whole collection. Each orchid follows the one for its location, then its group's, then the whole collection's. New orchids and ones you move switch over by themselves.</li>
   <li><b>Rest season:</b> choose the months it starts and ends, and how often to water and fertilize then. <b>0</b> means stop completely.</li>
-  <li><b>On the day:</b> the number on <b>Care due</b> is how many jobs are due. Each routine is one line; tap <b>✓ Watered</b> and every orchid in it is recorded. If you did it yesterday, change <b>Date I did it</b> first.</li>
-  <li><b>Leave some out:</b> open it and untick any pots that are still damp. They come up again tomorrow. <b>Not yet…</b> puts off the whole line. <b>Undo</b> takes back the last one you marked.</li>
+  <li><b>On the day:</b> the number on <b>Care</b> is how many jobs are due, one line per routine. Tap <b>✓ Watered</b>, or <b>Not yet…</b> to put it off. Pots you leave out come up again tomorrow.</li>
   <li><b>An orchid that's different:</b> tap <b>Edit</b> on its page and fill in <b>Care reminders for this orchid only</b>. To go back, tap <b>Use routine</b> beside it on the Care routines screen.</li>
   <li><b>Repotting</b> is counted for each orchid, from its last repotting entry or the date you got it.</li>
   <li><b>Add to my calendar</b> puts an Orchid care calendar on your iPhone or iPad. It updates by itself, though the phone decides how often.</li></ul>`],
- ['careoff','Turning reminders off or on',`<ul><li><b>Off:</b> tap <b>Care due</b>, then <b>Turn reminders off</b> at the bottom. They disappear from every device. Routines and history are kept.</li><li><b>On:</b> tap <b>Spreadsheet</b>, then <b>Turn care reminders on</b>.</li></ul>`],
+ ['careoff','Turning reminders off or on',`<p>Tap <b>Care</b>, then <b>Turn reminders off</b> at the bottom, or <b>Turn reminders on</b>. It changes every device. Recording still works with reminders off, and nothing is lost.</p>`],
+ ['auto','What fills itself in',`<ul><li><b>From the name:</b> type the whole name, such as <i>Paph. Maudiae ‘Coloratum’</i>, and the group, species or grex, and cultivar fill themselves in. Short forms such as Phal., Den. and Paph. work.</li>
+  <li><b>From your other orchids:</b> a new orchid copies its care from others in the same group, and its parentage from one with the same species or grex. If you have none of that group, it may suggest a typical temperature and light level.</li>
+  <li>A pink box lists what was filled in. Check it, change anything that's wrong, or tap <b>Clear what was filled in</b>. Nothing you typed yourself is ever replaced.</li>
+  <li>For an orchid you already have, tap <b>Edit</b>, then <b>Fill in what you can</b>.</li>
+  <li><b>Parentage</b> can't always be filled in. Tap <b>Look up the parents in the RHS register</b> under that box, then type them in once. The next one with the same name copies them.</li></ul>`],
  ['blooms','Bloom stages, forecasts and the bloom calendar',`<ul><li>When you tap <b>+ Log bloom</b>, pick the stage: <b>In spike</b>, <b>In bloom</b> or <b>Finished blooming</b>. Logging all three lets the app work out how long spikes take and how long flowers last.</li>
   <li><b>Blooms</b> on the main screen shows what's in spike or bloom now, what to expect in the next 3 months, anything later than usual, and a month-by-month calendar.</li>
   <li>After one bloom the app guesses a year later. After two or more it uses that plant's own pattern.</li></ul>`],
@@ -781,7 +792,7 @@ const HELP_ALL=[
 ];
 let helpFrom='listView';
 function openHelp(){
- const HELP=HELP_ALL.filter(([id])=>id==='care'?careOn():id==='careoff'?S.srv>=3:id==='wish'?S.srv>=2:id==='shows'?S.srv>=4:id==='tags'?S.canRead:true);
+ const HELP=HELP_ALL.filter(([id])=>id==='care'||id==='careoff'?S.srv>=3:id==='remind'?careOn():id==='wish'?S.srv>=2:id==='shows'?S.srv>=4:id==='tags'?S.canRead:true);
  $('helpBody').innerHTML=`<h1 style="font-size:32px;margin:18px 0 0">How to use Orchid Journal</h1><nav>${HELP.map(([id,t])=>`<a href="#help-${id}" data-h="${id}">${t}</a>`).join('')}</nav>`+
   HELP.map(([id,t,body])=>`<section id="help-${id}"><h2>${t}</h2>${body}</section>`).join('')+`<p class="upd">Help last updated ${HELP_UPDATED}.</p>`;
  $('helpBody').querySelectorAll('[data-h]').forEach(a=>a.onclick=e=>{e.preventDefault();$('help-'+a.dataset.h).scrollIntoView({behavior:'smooth'})});
@@ -903,17 +914,20 @@ const jobs=until=>group(dueList(until));
 const lastOf=(o,k)=>k==='water'?o.lastWatered:k==='feed'?o.lastFed:lastRepot(o);
 const n_=(n,w='orchid')=>`${n} ${w}${n===1?'':'s'}`;
 function lateTxt(since){const n=dayNum(today())-dayNum(since);return n<=0?'Due today':n===1?'<span class="late">1 day late</span>':n<=30?`<span class="late">${n} days late</span>`:'<span class="late">Overdue</span>'}
-function careBox(o){if(!careOn())return'';const t=today(),P=['water','feed','repot'].map(k=>[k,carePlan(o,k,S.routines)]).filter(x=>x[1]&&planTxt(x[1]));
- return `<div class="ins" style="margin:12px 0 0">${P.length?P.map(([k,p])=>{const n=careNext(p,t);return `<div><b>${KNAME[k]}:</b> ${esc(planTxt(p))} <small>(${p.routine?esc(routineName(p.routine))+' routine':'its own schedule'})</small>${n?`<br>Next: <b>${n.on<=t?lateTxt(n.since):esc(fmtDate(n.on))}</b>${p.last?` · last ${esc(fmtDate(lastOf(o,k)||p.last))}`:''}`:''}</div>`}).join(''):'<div>No reminders for this one.</div>'}
+const paceOf=(o,k)=>{const x=(S.rhythm[o.id]||{})[k];return x&&x[1]>=3&&x[0]>0?x[0]:0};
+// what the app knows without being told: when it was last done, and how often that usually happens
+function autoCare(o,k){const l=lastOf(o,k),n=paceOf(o,k);return l?`Last ${k==='water'?'watered':'fertilized'} ${fmtDate(l)}${n?`, usually ${n===1?'every day':`about every ${n} days`}`:''}`:''}
+function careBox(o){if(S.srv<3)return'';const t=today(),P=careOn()?['water','feed','repot'].map(k=>[k,carePlan(o,k,S.routines)]).filter(x=>x[1]&&planTxt(x[1])):[],au=['water','feed'].map(k=>autoCare(o,k)).filter(Boolean);
+ return `<div class="ins" style="margin:12px 0 0">${au.map(x=>`<div>${esc(x)}</div>`).join('')}${P.map(([k,p])=>{const n=careNext(p,t);return `<div><b>${KNAME[k]}:</b> ${esc(planTxt(p))} <small>(${p.routine?esc(routineName(p.routine))+' routine':'its own schedule'})</small>${n?`<br>Next: <b>${n.on<=t?lateTxt(n.since):esc(fmtDate(n.on))}</b>`:''}</div>`}).join('')}${au.length||P.length?'':'<div>No watering or fertilizing recorded yet.</div>'}
   <div class="acts"><button class="ghost" data-carenow="water">✓ Watered today</button><button class="ghost" data-carenow="feed">✓ Fertilized today</button><button class="ghost" id="aCareHist">History</button></div></div>`}
 function putRoutine(x){if(!x)return;S.routines=S.routines.filter(y=>y.id!==x.id);if(x.status!=='removed')S.routines.push(x);persist()}
 async function careDone(ids,k,date,after,{rid='',later=[],name=''}){
- try{const res=await busy('Saving…',()=>api('logCare',ids,k,date,rid,later,addDays(today(),1)));res.orchids.forEach(upsert);putRoutine(res.routine);
-  S.lastCare={batch:res.batch,txt:`${KINDS[k][1]} ${name==='Whole collection'?'the whole collection':name||(ids.length===1?displayName(S.orchids.find(o=>o.id===ids[0])):n_(ids.length))}`};after();toast(S.lastCare.txt+(later.length?`. ${n_(later.length)} left for tomorrow`:''))}catch(e){toast(failMsg(e),5000)}}
+ try{const res=await busy('Saving…',()=>api('logCare',ids,k,date,rid,later,addDays(today(),1)));res.orchids.forEach(upsert);(res.routines||[res.routine]).forEach(putRoutine);
+  S.lastCare={batches:[res.batch],txt:`${KINDS[k][1]} ${name==='Whole collection'?'the whole collection':name||(ids.length===1?displayName(S.orchids.find(o=>o.id===ids[0])):n_(ids.length))}`};after();toast(S.lastCare.txt+(later.length?`. ${n_(later.length)} left for tomorrow`:''))}catch(e){toast(failMsg(e),5000)}}
 async function careHist(o){let l;try{l=await busy('Loading…',()=>api('careHistory',o.id))}catch(e){toast(failMsg(e).replace('Not saved','Could not load'),5000);return}
  dialog(`<h2>Care history</h2><p>${esc(displayName(o))}</p>${l.length?`<ul class="log">${l.map(e=>`<li><span class="d">${esc(fmtDate(e.date))}</span> ${esc(e.what)}</li>`).join('')}</ul>`:'<p class="none">Nothing logged yet.</p>'}<div class="btns"><button class="primary" data-v="cancel">Done</button></div>`)}
 function openCare(){
- const t=today(),wk=addDays(t,7),all=jobs(wk),now=all.filter(j=>j.on<=t),later=all.filter(j=>j.on>t),any=S.routines.length||livingO().some(ownSched);
+ const on=careOn(),t=today(),wk=addDays(t,7),all=jobs(wk),now=all.filter(j=>j.on<=t),later=all.filter(j=>j.on>t),any=S.routines.length||livingO().some(ownSched);
  const J=now.map((j,i)=>({...j,i})),since=j=>j.l.reduce((a,x)=>x.since<a?x.since:a,j.l[0].since);
  const card=j=>{if(!j.rid){const x=j.l[0],rp=j.k==='repot';
    return `<div class="job" data-j="${j.i}"><b class="t">${esc(displayName(x.o))}</b><small>${lateTxt(x.since)}${x.o.location?' · '+esc(x.o.location):''}${lastOf(x.o,j.k)?` · last ${esc(fmtDate(lastOf(x.o,j.k)))}`:''}</small><div class="acts"><button class="primary" data-done>✓ ${rp?'Log it':KINDS[j.k][1]}</button><button class="ghost" data-skip>Not yet…</button><button class="ghost" data-go="${esc(x.o.id)}">Open</button></div></div>`}
@@ -924,15 +938,24 @@ function openCare(){
  const block=k=>{const l=J.filter(j=>j.k===k);return l.length?`<h3>${KINDS[k][0]}</h3><div class="dl">${l.sort((a,b)=>!a.rid-!b.rid||(routineName(a.rid)==='Whole collection')-(routineName(b.rid)==='Whole collection')||routineName(a.rid).localeCompare(routineName(b.rid))).map(card).join('')}</div>`:''};
  const dayN=d=>dayNum(d)-dayNum(t)===1?'Tomorrow':new Date(+d.slice(0,4),d.slice(5,7)-1,+d.slice(8,10)).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
  const jobTxt=j=>j.rid?`${esc(routineName(j.rid))} (${j.l.length})`:esc(displayName(j.l[0].o));
- panel('Care due',`<h2>Care due</h2><p class="lead">A nudge, not a rule. Always check the pot first.</p>
-  <div class="acts"><button class="${any?'ghost':'primary'}" id="cRt">Care routines</button>${any?'<button class="ghost" id="cCal">Add to my calendar</button>':''}${S.lastCare?`<button class="ghost" id="cUndo">Undo: ${esc(S.lastCare.txt)}</button>`:''}</div>
-  ${now.length?`<div class="row" style="margin:16px 0 0"><div><label for="cDate">Date I did it</label><input type="date" id="cDate" value="${t}" max="${t}"></div></div>`:''}
-  ${['water','feed','repot'].map(block).join('')||(any?'<h3>Today</h3><p class="none">Nothing due. All caught up.</p>':'<h3>No routines yet</h3><p>A routine covers a whole location, group or the entire collection, so there is nothing to set up orchid by orchid. Most collections only need a few. Tap <b>Care routines</b> to make the first one.</p>')}
+ const L=livingO(),locs=usedLocations().map(x=>['l:'+x,x,L.filter(o=>(o.location||'').trim()===x)]).filter(x=>x[2].length),gs=[...new Set(L.map(o=>(o.group||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(x=>['g:'+x,x,L.filter(o=>(o.group||'').trim()===x)]);
+ const sets=[['all','All my orchids',L],...locs,...gs];let who='all';try{who=localStorage.getItem('oj-who')||'all'}catch(e){}if(!sets.some(x=>x[0]===who))who='all';
+ const med=k=>{const a=L.map(o=>paceOf(o,k)).filter(Boolean);return a.length&&a.length>=L.length/2?Math.round(median(a)):0},pw=med('water'),pf=med('feed'),allR=S.routines.find(x=>x.scope==='all');
+ const learn=[['water',pw,'waterGrow','water'],['feed',pf,'feedGrow','fertilize']].filter(([k,n,f])=>n&&!(allR&&given(allR[f])));
+ const op=x=>`<option value="${esc(x[0])}"${x[0]===who?' selected':''}>${esc(x[1])} (${x[2].length})</option>`;
+ panel('Care',`<h2>Care</h2>
+  <div class="job" style="margin-top:12px"><b class="t">Record watering or fertilizing</b><div class="row" style="margin:10px 0 0"><div><label for="cDate">Date I did it</label><input type="date" id="cDate" value="${t}" max="${t}"></div><div><label for="cWho">Which orchids</label><select id="cWho">${op(sets[0])}${locs.length?`<optgroup label="By location">${locs.map(op).join('')}</optgroup>`:''}${gs.length?`<optgroup label="By group">${gs.map(op).join('')}</optgroup>`:''}</select></div></div>
+   <div style="display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:8px"><label class="radio"><input type="checkbox" id="cW" checked> Watered</label><label class="radio"><input type="checkbox" id="cF"> Fertilized</label></div>
+   <details id="cOut"><summary>Leave some out</summary><div id="cList"></div></details><div class="acts"><button class="primary" id="cGo"></button>${S.lastCare?`<button class="ghost" id="cUndo">Undo: ${esc(S.lastCare.txt)}</button>`:''}</div></div>
+  ${learn.length?`<div class="ins" style="margin-top:14px">${learn.map(([k,n,f,w])=>`<div>You usually ${w} about every <b>${n_(n,'day')}</b>.${on?` <button class="ghost" data-learn="${f}" data-n="${n}" style="margin:6px 0">Remind me at that pace</button>`:''}</div>`).join('')}</div>`:''}
+  ${on?`<h2 style="margin-top:30px">Reminders</h2><p class="lead">A nudge, not a rule. Always check the pot first.</p>
+  <div class="acts"><button class="ghost" id="cRt">Care routines</button>${any?'<button class="ghost" id="cCal">Add to my calendar</button>':''}</div>
+  ${['water','feed','repot'].map(block).join('')||(any?'<h3>Today</h3><p class="none">Nothing due. All caught up.</p>':'<p style="margin-top:14px">None set up, and you don’t need any. If you’d like a nudge, tap <b>Care routines</b> to set one for a location, a group or everything. After you’ve recorded a few waterings, the app can also suggest one from your usual pace.</p>')}
   ${later.length?`<h3>Next 7 days</h3>${[...new Set(later.map(j=>j.on))].map(d=>`<p style="margin:10px 0 2px"><b>${esc(dayN(d))}</b></p>${['water','feed','repot'].map(k=>{const l=later.filter(j=>j.on===d&&j.k===k);return l.length?`<div>${KINDS[k][0]}: ${l.map(jobTxt).join(', ')}</div>`:''}).join('')}`).join('')}`:''}
-  <div class="acts" style="margin-top:26px">${any?'<button class="ghost" id="cPrint">Print the next 7 days</button>':''}<button class="ghost" id="cOff">Turn reminders off</button></div>`);
+  <div class="acts" style="margin-top:26px">${any?'<button class="ghost" id="cPrint">Print the next 7 days</button>':''}<button class="ghost" id="cOff">Turn reminders off</button></div>`:'<div class="acts" style="margin-top:26px"><button class="ghost" id="cOn">Turn reminders on</button></div>'}`);
  const here=()=>openCare();wireGo(here);
- $('cRt').onclick=openRoutines;$('cOff').onclick=()=>switchCare(true);if($('cCal'))$('cCal').onclick=calendarHelp;if($('cPrint'))$('cPrint').onclick=printDue;
- if($('cUndo'))$('cUndo').onclick=async()=>{try{const u=await busy('Undoing…',()=>api('undoCare',S.lastCare.batch));u.orchids.forEach(upsert);putRoutine(u.routine);S.lastCare=null;openCare();toast('Undone')}catch(e){toast(failMsg(e),5000)}};
+ if($('cRt'))$('cRt').onclick=openRoutines;if($('cOff'))$('cOff').onclick=()=>switchCare(true);if($('cOn'))$('cOn').onclick=()=>switchCare(false);wireLog(sets,here);if($('cCal'))$('cCal').onclick=calendarHelp;if($('cPrint'))$('cPrint').onclick=printDue;
+ if($('cUndo'))$('cUndo').onclick=async()=>{try{for(const b of S.lastCare.batches){const u=await busy('Undoing…',()=>api('undoCare',b));u.orchids.forEach(upsert);(u.routines||[u.routine]).forEach(putRoutine)}S.lastCare=null;openCare();toast('Undone')}catch(e){toast(failMsg(e),5000)}};
  $('panel').querySelectorAll('[data-j]').forEach(el=>{const j=J[+el.dataset.j],bx=[...el.querySelectorAll('input[type=checkbox]')],ids=j.l.map(x=>x.o.id);
   el.querySelector('[data-done]').onclick=()=>{
    if(j.k==='repot'){quickLog(j.l[0].o,'repots',here);return}
@@ -942,12 +965,26 @@ function openCare(){
    const rt=S.routines.find(x=>x.id===j.rid),rn=careNext(routinePlan(rt,j.k),t);
    careDone(on,j.k,d,here,{rid:rn&&rn.on<=t?j.rid:'',later:off,name:off.length||ids.length===1?'':routineName(j.rid)})};
   el.querySelector('[data-skip]').onclick=()=>putOff(ids,j.k,j.rid?routineName(j.rid):displayName(j.l[0].o))})}
+// one date, any number of orchids, watered and/or fertilized
+function wireLog(sets,here){const out=new Set(),pick=()=>sets.find(x=>x[0]===$('cWho').value)[2],ids=()=>pick().map(o=>o.id).filter(id=>!out.has(id));
+ const cnt=()=>{const n=ids().length;$('cGo').textContent=`✓ Record for ${n_(n)}`};
+ const list=()=>{$('cList').innerHTML=[...pick()].sort(sortByName).map(o=>`<div class="dr"><input type="checkbox" id="w-${esc(o.id)}" value="${esc(o.id)}"${out.has(o.id)?'':' checked'}><label for="w-${esc(o.id)}">${esc(displayName(o))}</label></div>`).join('')};
+ $('cOut').ontoggle=()=>{if($('cOut').open&&!$('cList').innerHTML)list()};$('cList').onchange=e=>{e.target.checked?out.delete(e.target.value):out.add(e.target.value);cnt()};
+ $('cWho').onchange=()=>{out.clear();try{localStorage.setItem('oj-who',$('cWho').value)}catch(e){}$('cOut').open?list():$('cList').innerHTML='';cnt()};cnt();
+ $('panel').querySelectorAll('[data-learn]').forEach(b=>b.onclick=async()=>{const x=S.routines.find(y=>y.scope==='all')||{id:'R'+uid(),scope:'all',value:''};try{putRoutine(await busy('Saving…',()=>api('saveRoutine',{...x,[b.dataset.learn]:b.dataset.n})));openCare();toast('Reminder set. Change it any time under Care routines.',4000)}catch(e){toast(failMsg(e),5000)}});
+ $('cGo').onclick=async()=>{const l=ids(),t=today(),d0=$('cDate').value||t,d=d0>t?t:d0,ks=[['water',$('cW').checked],['feed',$('cF').checked]].filter(x=>x[1]).map(x=>x[0]);
+  if(!ks.length){toast('Tick Watered, Fertilized or both');return}if(!l.length){toast('No orchids are ticked');return}
+  const has=new Set(l),done=[];
+  try{for(const k of ks){const rid=S.routines.filter(x=>{const m=livingO().filter(o=>{const p=carePlan(o,k,S.routines);return p&&p.routine===x.id});return m.length&&m.filter(o=>has.has(o.id)).length>=m.length/2}).map(x=>x.id);
+    const res=await busy('Saving…',()=>api('logCare',l,k,d,rid));done.push(res.batch);res.orchids.forEach(upsert);(res.routines||[res.routine]).forEach(putRoutine)}
+   const w=ks.length>1?'Watered and fertilized':KINDS[ks[0]][1],nm=sets.find(x=>x[0]===$('cWho').value);S.lastCare={batches:done,txt:`${w} ${l.length===nm[2].length&&nm[0]==='all'?'all your orchids':l.length===1?displayName(S.orchids.find(o=>o.id===l[0])):n_(l.length)}`};here();toast(S.lastCare.txt+(d===t?'':' on '+fmtDate(d)),4000)}
+  catch(e){if(done.length)S.lastCare={batches:done,txt:'Watered '+n_(l.length)};here();toast(done.length?'Watering was saved, but not fertilizing. Please record that again.':failMsg(e),6000)}}}
 async function putOff(ids,k,name){const opt=k==='repot'?[[14,'2 weeks'],[30,'1 month'],[90,'3 months']]:[[1,'Tomorrow'],[2,'In 2 days'],[3,'In 3 days'],[7,'In a week']];
  const v=await dialog(`<h2>Remind me again</h2><p>${esc(name)}</p><div class="stack">${opt.map(([n,x])=>`<button class="ghost" data-v="${n}">${x}</button>`).join('')}</div><div class="btns"><button class="ghost" data-v="cancel">Cancel</button></div>`);
  if(!v)return;try{const l=await busy('Saving…',()=>api('skipCare',ids,k,addDays(today(),+v)));l.forEach(upsert);openCare();toast('Put off')}catch(e){toast(failMsg(e),5000)}}
 async function switchCare(off){
- if(off&&!await confirmBox('Turn reminders off?','Care reminders disappear from the app on every device, and the phone calendar empties. Routines and care history are kept, and you can turn reminders back on from the Spreadsheet button.','Turn off'))return;
- try{S.careOff=await busy('Saving…',()=>api('setCareOff',off));document.body.classList.toggle('care-off',!careOn());persist();if(S.careOff)backToList();else openCare();toast(off?'Reminders are off':'Reminders are on')}catch(e){toast(failMsg(e),5000)}}
+ if(off&&!await confirmBox('Turn reminders off?','The due list and phone calendar go away on every device. You can still record watering and fertilizing. Your routines are kept, and you can turn reminders back on from the Care screen.','Turn off'))return;
+ try{S.careOff=await busy('Saving…',()=>api('setCareOff',off));document.body.classList.toggle('care-off',!careOn());persist();openCare();toast(off?'Reminders are off':'Reminders are on')}catch(e){toast(failMsg(e),5000)}}
 
 /* ---------- care routines ---------- */
 const SFIELDS={waterGrow:'watergrow',waterRest:'waterrest',feedGrow:'feedgrow',feedRest:'feedrest',restFrom:'restfrom',restTo:'restto',repotMonths:'repot'};
@@ -1128,7 +1165,28 @@ async function tagInto(f,fresh){if(!f)return;let t;try{t=await readTagPhoto(f)}c
  if(!v)return;if(fresh)openEdit(null);if(!E)return;
  buildGroupSelect(v.group);['grex','cultivar','parentage','awards','price'].forEach(k=>$(FIELDS[k]).value=v[k]);updateFullNameHint();
  if(v.keep){syncPhotoFields();E.photos.push({id:'new-'+uid(),isNew:true,full:t.full,localThumb:t.thumb,caption:TAG_CAP,date:today()});renderPhotos()}
- toast('Filled in. Check it over, then Save.',4000)}
+ fillParents();if(E.isNew)fillFromLike();toast('Filled in. Check it over, then Save.',4000)}
+
+/* ---------- filling in details automatically ---------- */
+const FNAME={group:'group',grex:'species / grex',cultivar:'cultivar',parentage:'parentage',awards:'awards',section:'section',tempRange:'temperature range',lightLevel:'light level',light:'light',water:'water',fertilizer:'fertilizer',temperature:'temperature',rest:'rest'};
+// Broad starting points, used only when she has no plant of that group to copy from.
+const TYPICAL={Phalaenopsis:['Intermediate to warm','Low'],Cattleya:['Intermediate','Bright'],Vanda:['Warm','Very bright'],Oncidium:['Intermediate','Bright'],Paphiopedilum:['Intermediate','Low'],Phragmipedium:['Intermediate','Medium'],Masdevallia:['Cool','Low'],Dracula:['Cool','Low'],Cymbidium:['Cool','Bright'],Miltoniopsis:['Cool to intermediate','Medium'],Brassavola:['Intermediate to warm','Bright'],Ludisia:['Intermediate to warm','Low'],Encyclia:['Intermediate','Bright'],Tolumnia:['Intermediate to warm','Bright'],Rhyncholaeliocattleya:['Intermediate','Bright'],Brassia:['Intermediate','Bright'],Psychopsis:['Intermediate to warm','Medium']};
+// Never types over something she entered: only blanks, or a value this filled in earlier.
+function setAuto(k,v,from){const el=$(FIELDS[k]),cur=el.value.trim(),mine=E.auto[k]!==undefined&&cur===E.auto[k];if((cur&&!mine)||(!v&&!mine))return;
+ if(k==='group')buildGroupSelect(v||'');else el.value=v||'';if(v&&el.value){E.auto[k]=v;E.from[k]=from}else{delete E.auto[k];delete E.from[k]}}
+function nameParts(t){const g=parseTag(t);if(!g.group&&!g.grex&&!g.parentage){let x=t;if(g.cultivar)x=x.replace(/(^|\s)['‘’"“”`´][^'‘’"“”`´]{2,40}['‘’"“”`´]/,' ');x=x.replace(/\s+/g,' ').trim();if(/[A-Za-z]{3}/.test(x))g.grex=x}
+ if(!g.group&&/\b(no\s?id|unknown|unnamed|mystery|mom|dad|grandma|gift|my|from)\b|#\s?\d|'s\b/i.test(g.grex))g.grex='';return g}
+function fillFromName(){const t=$('f_name').value.trim();if(!E||E.noAuto)return;const g=t?nameParts(t):{};['group','grex','cultivar','parentage','awards'].forEach(k=>{if(t||E.from[k]==='name')setAuto(k,g[k]||'','name')});fillParents()}
+const sameName=(a,b)=>!!a&&a.trim().toLowerCase()===String(b||'').trim().toLowerCase();
+function fillParents(){if(!E||E.noAuto)return;const gx=$('f_grex').value.trim(),g=$('f_group').value.trim();const m=gx&&S.orchids.find(o=>o.id!==E.o.id&&o.status!=='trash'&&o.parentage&&sameName(gx,o.grex)&&(!g||sameName(g,o.group)));if(m&&!$('f_parentage').value.trim())setAuto('parentage',m.parentage,'same');showAuto()}
+function fillFromLike(){if(!E||E.noAuto)return;const g=$('f_group').value.trim(),gx=$('f_grex').value.trim(),peers=g?S.orchids.filter(o=>o.id!==E.o.id&&o.status!=='trash'&&sameName(g,o.group)):[],twin=gx?peers.filter(o=>sameName(gx,o.grex)||sameName(gx,o.name)):[];
+ const top=(l,k)=>{const m=new Map();l.forEach(o=>{const v=String(o[k]||'').trim();if(v)m.set(v,(m.get(v)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1])[0]?.[0]||''};
+ ['section','tempRange','lightLevel','light','water','fertilizer','temperature','rest'].forEach((k)=>{let v=top(twin,k),from='same';if(!v&&k!=='section'){v=top(peers,k);from='group'}
+  if(!v&&TYPICAL[g]&&(k==='tempRange'||k==='lightLevel')){v=TYPICAL[g][k==='tempRange'?0:1];from='typical'}setAuto(k,v,from)});showAuto()}
+function showAuto(){const b=$('autoHint');Object.keys(E.auto).forEach(k=>{if($(FIELDS[k]).value.trim()!==E.auto[k]){delete E.auto[k];delete E.from[k]}});const by={};Object.keys(E.auto).forEach(k=>(by[E.from[k]]??=[]).push(FNAME[k]));updateFullNameHint();
+ const g=esc($('f_group').value.trim()),L=[['name','From the name'],['same','From your other plant of the same kind'],['group',`Like your other ${g} plants`],['typical',`Typical for ${g}`]].filter(([k])=>by[k]);
+ b.classList.toggle('hidden',!L.length);if(!L.length)return;b.innerHTML=`<div><b>Filled in for you.</b> Change anything that isn't right.</div>${L.map(([k,t])=>`<div>${t}: ${esc(by[k].join(', '))}</div>`).join('')}<div class="acts"><button type="button" class="ghost" id="autoUndo">Clear what was filled in</button></div>`;
+ $('autoUndo').onclick=()=>{Object.keys(E.auto).forEach(k=>{if($(FIELDS[k]).value.trim()===E.auto[k]){if(k==='group')buildGroupSelect('');else $(FIELDS[k]).value=''}});E.auto={};E.from={};E.noAuto=true;showAuto()}}
 
 /* ---------- pot labels ---------- */
 function qrSVG(t){const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+4} ${y+4}h1v1h-1z`;return `<svg viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="Code to scan"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
@@ -1308,7 +1366,7 @@ async function printMenu(){
    await printLabels(sections.flatMap(x=>x[1]),who,v.qr);return;
   }else if(v.kind==='care'){
    html=head(`Care cheat sheet: ${who}`,`${list.length} orchid${list.length>1?'s':''} · ${esc(sortTxt)}`);
-   for(const [g,os] of sections)html+=secHead(g,os.length)+`<table><thead><tr><th>Name</th>${showG?'<th>Group</th>':''}<th>Where</th><th>Light</th><th>Water</th><th>Fertilizer</th><th>Temperature</th><th>Rest</th></tr></thead><tbody>${os.map(o=>`<tr><td><b>${esc(displayName(o))}</b></td>${showG?`<td>${esc(o.group)}</td>`:''}<td>${esc([o.location,o.tempRange,o.lightLevel].filter(Boolean).join(', '))}</td><td>${esc(o.light)}</td><td>${esc(o.water)}</td><td>${esc(o.fertilizer)}</td><td>${esc(o.temperature)}</td><td>${esc(o.rest)}</td></tr>`).join('')}</tbody></table>`;
+   for(const [g,os] of sections)html+=secHead(g,os.length)+`<table><thead><tr><th>Name</th>${showG?'<th>Group</th>':''}<th>Where</th><th>Light</th><th>Water</th><th>Fertilizer</th><th>Temperature</th><th>Rest</th></tr></thead><tbody>${os.map(o=>`<tr><td><b>${esc(displayName(o))}</b></td>${showG?`<td>${esc(o.group)}</td>`:''}<td>${esc([o.location,o.tempRange,o.lightLevel].filter(Boolean).join(', '))}</td><td>${esc(o.light)}</td><td>${esc(o.water||autoCare(o,'water'))}</td><td>${esc(o.fertilizer||autoCare(o,'feed'))}</td><td>${esc(o.temperature)}</td><td>${esc(o.rest)}</td></tr>`).join('')}</tbody></table>`;
   }else if(v.kind==='list'){
    const last=st==='deceased'?['Died',o=>o.diedDate]:st==='gone'?['Left',o=>o.goneDate]:['Last bloom',lastBloom];
    html=head(who,`${list.length} orchid${list.length>1?'s':''} · ${esc(sortTxt)}`);
@@ -1358,7 +1416,9 @@ $('eSave').onclick=$('eSaveTop').onclick=saveEdit;
 $('form').onsubmit=e=>{e.preventDefault();saveEdit()};
 $('f_loc_sel').onchange=e=>{const v=e.target.value,inp=$('f_location');if(v==='__new'){inp.value='';inp.classList.remove('hidden');inp.focus()}else{inp.value=v;inp.classList.add('hidden')}};
 ['f_grex','f_cultivar','f_group'].forEach(i=>$(i).addEventListener('input',updateFullNameHint));$('f_group_sel').addEventListener('change',()=>setTimeout(updateFullNameHint));
-$('f_group_sel').onchange=e=>{const v=e.target.value,inp=$('f_group');if(v==='__new'){inp.value='';inp.classList.remove('hidden');inp.focus()}else{inp.value=v;inp.classList.add('hidden')}};
+$('f_group_sel').onchange=e=>{const v=e.target.value,inp=$('f_group');if(v==='__new'){inp.value='';inp.classList.remove('hidden');inp.focus()}else{inp.value=v;inp.classList.add('hidden');if(E&&E.isNew)fillFromLike()}};
+$('f_name').addEventListener('change',()=>{if(E&&!E.noAuto){fillFromName();if(E.isNew)fillFromLike()}});$('f_grex').addEventListener('change',()=>{if(E&&!E.noAuto){fillParents();if(E.isNew)fillFromLike()}});$('f_parentage').addEventListener('input',updateFullNameHint);
+$('eAuto').onclick=()=>{E.noAuto=false;fillFromName();fillFromLike();if(!Object.keys(E.auto).length)toast('Nothing more to fill in yet. Try adding a name and group first.',4000)};
 $('addPhotosBtn').onclick=()=>$('photoInput').click();
 $('photoInput').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length){toast('Adding photos…');await addPhotos(fs)}};
 $('form').addEventListener('click',e=>{

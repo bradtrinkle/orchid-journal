@@ -249,7 +249,7 @@ function getAll() {
         caption: str_(r[hm.idx['Caption']]), thumb: str_(r[hm.idx['Thumbnail ID']]), added: str_(r[hm.idx['Added']]) });
     });
   }
-  return { v: 4, canRead: typeof Drive !== 'undefined', shows: listTab_(ss.getSheetByName(SHOW_TAB), SHOW_COLS).filter(function (x) { return x.status !== 'removed'; }), routines: routines_(ss), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
+  return { v: 5, rhythm: rhythm_(ss), canRead: typeof Drive !== 'undefined', shows: listTab_(ss.getSheetByName(SHOW_TAB), SHOW_COLS).filter(function (x) { return x.status !== 'removed'; }), routines: routines_(ss), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
     photosUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'),
     backupsUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('BACKUP_FOLDER') };
 }
@@ -541,12 +541,12 @@ function setLocation(ids, location) {
 // Hides reminders everywhere. Schedules, routines and the care log are all kept.
 function setCareOff(off) { PropertiesService.getScriptProperties().setProperty('CARE_OFF', off ? 'yes' : ''); return !!off; }
 
-// kind: 'water' | 'feed'. routineId: set when the whole routine was done. later: orchids left out of it, to ask about again on "again".
+// kind: 'water' | 'feed'. routineId: one routine or a list, when the whole routine was done. later: orchids left out of it, to ask about again on "again".
 function logCare(ids, kind, date, routineId, later, again) {
   ready_();
   const f = LAST_FIELD[kind]; if (!f) throw new Error('Unknown kind of care');
   return withLock_(function () {
-    const batch = Utilities.getUuid(); const log = []; const what = kind === 'water' ? 'Watered' : 'Fertilized'; const ss = ss_(); let routine = null;
+    const batch = Utilities.getUuid(); const log = []; const what = kind === 'water' ? 'Watered' : 'Fertilized'; const ss = ss_(); const routines = [];
     date = date || today_(); ids = ids.map(String); later = (later || []).map(String);
     const done = editLiving_(ids.concat(later), function (o) {
       if (ids.indexOf(o.id) < 0) {
@@ -558,38 +558,35 @@ function logCare(ids, kind, date, routineId, later, again) {
       c[f] = o[f] && o[f] > date ? o[f] : date;
       return c;
     });
-    if (routineId) {
-      const was = routines_(ss).filter(function (r) { return r.id === routineId; })[0];
-      if (was) {
-        log.push([Utilities.getUuid(), batch, date, 'R:' + was.id, 'Routine: ' + (was.value || 'Whole collection'), what, was[f] || '', '', now_()]);
-        const u = { id: was.id }; u[f] = was[f] && was[f] > date ? was[f] : date;
-        routine = saveRow_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS, u);
-      }
-    }
+    const rids = [].concat(routineId || []).map(String).filter(Boolean);
+    if (rids.length) routines_(ss).filter(function (r) { return rids.indexOf(r.id) >= 0; }).forEach(function (was) {
+      log.push([Utilities.getUuid(), batch, date, 'R:' + was.id, 'Routine: ' + (was.value || 'Whole collection'), what, was[f] || '', '', now_()]);
+      const u = { id: was.id }; u[f] = was[f] && was[f] > date ? was[f] : date;
+      routines.push(saveRow_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS, u));
+    });
     const sh = ss.getSheetByName(CARE_TAB);
     if (log.length) room_(sh, sh.getLastRow() + log.length);
     if (log.length) sh.getRange(sh.getLastRow() + 1, 1, log.length, CARE_COLS.length).setValues(log);
-    return { batch: batch, orchids: done, routine: routine };
+    return { batch: batch, orchids: done, routine: routines[0] || null, routines: routines };
   });
 }
 function undoCare(batch) {
   return withLock_(function () {
-    const ss = ss_(); const sh = ss.getSheetByName(CARE_TAB); const n = sh.getLastRow(); if (n < 2) return { orchids: [], routine: null };
+    const ss = ss_(); const sh = ss.getSheetByName(CARE_TAB); const n = sh.getLastRow(); if (n < 2) return { orchids: [], routine: null, routines: [] };
     const top = Math.max(2, n - 1999); const rows = sh.getRange(top, 1, n - top + 1, CARE_COLS.length).getValues();   // only recent entries can be undone
-    const back = {}; const skips = {}; let f = ''; let rid = ''; let rwas = '';
+    const back = {}; const skips = {}; let f = ''; const rs = {};
     rows.forEach(function (r) {
       if (String(r[1]) !== String(batch) || String(r[7])) return;
       const id = String(r[3]);
       if (r[5] === 'Left out') skips[id] = str_(r[6]);
-      else { f = r[5] === 'Watered' ? 'lastWatered' : 'lastFed'; if (id.indexOf('R:') === 0) { rid = id.slice(2); rwas = str_(r[6]); } else back[id] = str_(r[6]); }
+      else { f = r[5] === 'Watered' ? 'lastWatered' : 'lastFed'; if (id.indexOf('R:') === 0) rs[id.slice(2)] = str_(r[6]); else back[id] = str_(r[6]); }
       r[7] = 'undone';
     });
-    if (!f) return { orchids: [], routine: null };
+    if (!f) return { orchids: [], routine: null, routines: [] };
     sh.getRange(top, 8, rows.length, 1).setValues(rows.map(function (r) { return [str_(r[7])]; }));
     const orchids = editLiving_(Object.keys(back).concat(Object.keys(skips)), function (o) { const c = {}; if (back[o.id] !== undefined) c[f] = back[o.id]; else c.careSkip = skips[o.id]; return c; });
-    let routine = null;
-    if (rid) { const u = { id: rid }; u[f] = rwas; routine = saveRow_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS, u); }
-    return { orchids: orchids, routine: routine };
+    const routines = Object.keys(rs).map(function (id) { const u = { id: id }; u[f] = rs[id]; return saveRow_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS, u); });
+    return { orchids: orchids, routine: routines[0] || null, routines: routines };
   });
 }
 function skipCare(ids, kind, until) {
@@ -601,6 +598,26 @@ function setSchedule(ids, fields) {
   return withLock_(function () {
     return editLiving_(ids.map(String), function () { const c = {}; SCHED_FIELDS.forEach(function (k) { if (fields[k] !== undefined) c[k] = String(fields[k]); }); return c; });
   });
+}
+// How often each orchid has really been watered and fed, from the care log: { id: { water: [usual days between, times logged], feed: [...] } }
+function rhythm_(ss) {
+  const sh = ss.getSheetByName(CARE_TAB); const n = sh ? sh.getLastRow() : 0; const out = {}; if (n < 2) return out;
+  const top = Math.max(2, n - 5999); const by = {};
+  sh.getRange(top, 3, n - top + 1, 6).getValues().forEach(function (r) {   // Date, Orchid ID, name, What, before, Undone
+    const k = r[3] === 'Watered' ? 'water' : r[3] === 'Fertilized' ? 'feed' : ''; const id = String(r[1]);
+    if (!k || String(r[5]) || id.indexOf('R:') === 0) return;
+    ((by[id] = by[id] || {})[k] = by[id][k] || {})[str_(r[0])] = true;
+  });
+  Object.keys(by).forEach(function (id) {
+    out[id] = {};
+    Object.keys(by[id]).forEach(function (k) {
+      const d = Object.keys(by[id][k]).sort().slice(-10);
+      const g = d.slice(1).map(function (x, i) { return Math.round((Date.parse(x) - Date.parse(d[i])) / 864e5); }).sort(function (a, b) { return a - b; });
+      const m = g.length ? (g.length % 2 ? g[(g.length - 1) / 2] : Math.round((g[g.length / 2 - 1] + g[g.length / 2]) / 2)) : 0;
+      out[id][k] = [m, d.length];
+    });
+  });
+  return out;
 }
 function careHistory(id) {
   const t = readTab_(ss_().getSheetByName(CARE_TAB));
