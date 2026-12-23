@@ -71,7 +71,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
  <div class="wrap">
   <div class="top">
    <div><h1>Orchid Journal <small style="display:inline;font-size:15px;color:#f3c6df;vertical-align:middle">Version 2 preview</small></h1><small id="sub">Loading…</small></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="menu" id="ownBtn">Do I own this?</button><button class="menu cr" id="careBtn">Care due</button><button class="menu" id="bloomBtn">Blooms</button><button class="menu" id="timeBtn">Photos</button><button class="menu" id="helpBtn" aria-label="Help">Help</button><button class="menu" id="printBtn">Print</button><button class="menu" id="menuBtn">Spreadsheet</button></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="menu" id="ownBtn">Do I own this?</button><button class="menu" id="scanBtn">Scan</button><button class="menu cr" id="careBtn">Care due</button><button class="menu" id="bloomBtn">Blooms</button><button class="menu" id="timeBtn">Photos</button><button class="menu r4" id="showBtn">Shows</button><button class="menu" id="dashBtn">Dashboard</button><button class="menu" id="helpBtn" aria-label="Help">Help</button><button class="menu" id="printBtn">Print</button><button class="menu" id="menuBtn">Spreadsheet</button></div>
   </div>
   <div class="tabs" role="tablist">
    <button role="tab" id="tabLiving" aria-selected="true">Collection</button>
@@ -138,7 +138,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 .offbar{background:#7a4b00;color:#fff;padding:10px 16px;font-size:15px;font-weight:600;text-align:center}
 .own-r{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:var(--field);border:1px solid var(--line);font-weight:400;padding:8px 12px;min-height:52px}
 .own-r b{display:block}.own-r small{color:var(--mute)}.own-r .tag{margin:0;flex:none}
-body.old-srv .r2,body.care-off .cr{display:none!important}
+body.no-r4 .r4,body.no-tag .rt,body.old-srv .r2,body.care-off .cr{display:none!important}
 .job{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.job b.t{font-size:18px;display:block}.job small{color:var(--mute);display:block}.job .late{color:var(--pink);font-weight:700}
 .job details{margin-top:8px}.job summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--pink)}.job summary::before{content:"▸";margin-right:8px}.job details[open] summary::before{content:"▾"}.job .dr{background:var(--card);margin-bottom:6px}
 .menu .n{display:inline-block;background:var(--pink);border-radius:99px;padding:0 8px;margin-left:6px;font-size:14px}
@@ -161,6 +161,11 @@ body.old-srv .r2,body.care-off .cr{display:none!important}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 24px}.cmp .im{aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--pinkS);margin-top:8px}.cmp p{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr));gap:10px}.pg button{display:block;padding:0;background:var(--card);border:1px solid var(--line);overflow:hidden;text-align:left;font-weight:400;font-size:14px}.pg .im{aspect-ratio:1;background:var(--pinkS);overflow:hidden}.pg span{display:block;padding:6px 8px;line-height:1.3}
 .tag.p1{background:var(--pink);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}.tiles div{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.tiles b{display:block;font-size:30px;line-height:1.15;font-family:"Playfair Display",Georgia,serif}.tiles span{color:var(--mute);font-size:15px;line-height:1.3;display:block}
+.hb{display:grid;gap:4px}.hb>*{display:grid;grid-template-columns:minmax(90px,34%) 1fr;gap:10px;align-items:center;min-height:36px;padding:2px 0;background:transparent;text-align:left;font-weight:400;border-radius:6px;width:100%}.hb button{min-height:44px}.hb .bx{display:flex;align-items:center;gap:8px}.hb i{display:block;height:16px;background:var(--pink);border-radius:0 4px 4px 0;min-width:2px}
+.vb{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:170px;border-bottom:1px solid var(--line)}.vb div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:14px}.vb i{display:block;background:var(--pink);border-radius:4px 4px 0 0}.vl{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;text-align:center;font-size:13px;color:var(--mute);padding-top:4px}
+#qv{width:100%;aspect-ratio:1;object-fit:cover;background:#000;border-radius:14px;display:block}
+.dlg details{border:1px solid var(--line);border-radius:12px;padding:0 12px}.dlg summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.dlg details[open]{padding-bottom:12px}.dlg details .row{margin-top:4px}
 .deadbox{background:var(--grey);border-radius:14px;padding:12px 14px;margin-top:12px}
 </style>
 
@@ -203,6 +208,7 @@ body.old-srv .r2,body.care-off .cr{display:none!important}
  <div class="bar"><div class="wrap"><button id="eCancel">Cancel</button><button id="eSaveTop" style="background:var(--pink)">Save</button><span class="t" id="eTitle">New orchid</span></div></div>
  <main class="wrap">
   <form class="form" id="form" autocomplete="off">
+   <p class="rt" style="margin:14px 0 0"><button type="button" class="ghost" id="eTag">Scan the plant tag</button></p>
    <fieldset><legend>The plant</legend>
     <div class="row">
      <div><label for="f_group_sel">Group</label><select id="f_group_sel"></select><input id="f_group" class="hidden" placeholder="Type the new group name" style="margin-top:8px"><label for="f_section" style="margin-top:12px">Section</label><input id="f_section"></div>
@@ -362,12 +368,13 @@ function paint(el,u){if(!u){el.innerHTML=LEAF_SVG;return}el.innerHTML=`<img src=
 function imgSlot(id,cls=''){if(!id)return LEAF_SVG;const u=img.get(id);if(u)return `<img src="${u}" alt="" class="${cls}">`;requestImages([id]);return `<div class="sp" data-img="${esc(id)}"></div>`}
 
 /* ---------- state ---------- */
-const S={orchids:[],photos:[],tab:'living',q:'',group:'',loc:'',temp:'',sort:'name',openId:null,links:{},offline:false,wishes:[],routines:[],careOff:false,srv:1,cal:''};
+const S={orchids:[],photos:[],tab:'living',q:'',group:'',loc:'',temp:'',sort:'name',openId:null,links:{},offline:false,wishes:[],routines:[],careOff:false,shows:[],canRead:false,srv:1,cal:''};
 const photosOf=id=>S.photos.filter(p=>p.orchidId===id).sort((a,b)=>String(a.added).localeCompare(String(b.added)));
-function coverOf(o){const ps=photosOf(o.id);return ps.find(p=>p.id===o.mainPhoto)||ps[0]||null}
+function coverOf(o){const ps=photosOf(o.id);return ps.find(p=>p.id===o.mainPhoto)||ps.find(p=>p.caption!==TAG_CAP)||ps[0]||null}
+const TAG_CAP='Plant tag';
 const CACHE_KEY='oj-cache:'+API_URL;
 const careOn=()=>S.srv>=3&&!S.careOff;
-function applyData(d){S.orchids=d.orchids;S.photos=d.photos;S.wishes=d.wishes||[];S.srv=d.v||1;S.cal=d.calCode||'';S.routines=d.routines||[];S.careOff=!!d.careOff;document.body.classList.toggle('old-srv',S.srv<2);document.body.classList.toggle('care-off',!careOn());S.links={sheet:d.sheetUrl,photos:d.photosUrl,backups:d.backupsUrl}}
+function applyData(d){S.orchids=d.orchids;S.photos=d.photos;S.wishes=d.wishes||[];S.srv=d.v||1;S.cal=d.calCode||'';S.routines=d.routines||[];S.careOff=!!d.careOff;S.shows=d.shows||[];S.canRead=!!d.canRead;document.body.classList.toggle('no-r4',S.srv<4);document.body.classList.toggle('no-tag',!S.canRead);document.body.classList.toggle('old-srv',S.srv<2);document.body.classList.toggle('care-off',!careOn());S.links={sheet:d.sheetUrl,photos:d.photosUrl,backups:d.backupsUrl}}
 async function load(){const d=await api('getAll');applyData(d);S.offline=false;setOffline();try{localStorage.setItem(CACHE_KEY,JSON.stringify({d,at:Date.now()}))}catch(e){}}
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.d){applyData(c.d);return c.at}}catch(e){}return 0}
 function setOffline(at){const b=$('offBar');if(!S.offline){b.classList.add('hidden');return}
@@ -421,7 +428,7 @@ function careNext(p, from, last) {
   return null;
 }
 function upsert(o){const i=S.orchids.findIndex(x=>x.id===o.id);if(i>=0)S.orchids[i]=o;else S.orchids.push(o);persist()}
-let persistT;function persist(){clearTimeout(persistT);persistT=setTimeout(()=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify({d:{orchids:S.orchids,photos:S.photos,wishes:S.wishes,routines:S.routines,careOff:S.careOff,v:S.srv,calCode:S.cal,sheetUrl:S.links.sheet,photosUrl:S.links.photos,backupsUrl:S.links.backups},at:Date.now()}))}catch(e){}},300)}
+let persistT;function persist(){clearTimeout(persistT);persistT=setTimeout(()=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify({d:{orchids:S.orchids,photos:S.photos,wishes:S.wishes,routines:S.routines,careOff:S.careOff,shows:S.shows,canRead:S.canRead,v:S.srv,calCode:S.cal,sheetUrl:S.links.sheet,photosUrl:S.links.photos,backupsUrl:S.links.backups},at:Date.now()}))}catch(e){}},300)}
 
 /* ---------- list ---------- */
 function searchText(o){return [o.name,o.group,o.section,o.grex,o.cultivar,o.parentage,o.location,o.tempRange,o.lightLevel,fullName(o),o.temperature,o.awards,o.origin,o.price,o.light,o.water,o.fertilizer,o.rest,o.notes,o.diedCause,o.goneTo,o.goneNote,o.goneHow,...['blooms','repots','pests'].flatMap(k=>(o[k]||[]).map(e=>e.text)),...photosOf(o.id).map(p=>p.caption)].join(' ').toLowerCase()}
@@ -488,12 +495,14 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
   <section class="sec"><h3>Blooming details ${live?'<button class="ghost" data-quick="blooms">+ Log bloom</button>':''}</h3>${bloomBox(o)}${logHTML('blooms')}</section>
   <section class="sec"><h3>Repotting log ${live?'<button class="ghost" data-quick="repots">+ Log repot</button>':''}</h3>${logHTML('repots')}</section>
   <section class="sec"><h3>Pests / disease management ${live?'<button class="ghost" data-quick="pests">+ Log</button>':''}</h3>${logHTML('pests')}</section>
+  <section class="sec r4"><h3>Shows &amp; judging ${st!=='trash'?'<button class="ghost" id="aShow">+ Log show</button>':''}</h3>${showsHTML(o)}</section>
   <section class="sec"><h3>Awards ${st!=='trash'?`<button class="ghost" id="aAwards">${o.awards?'Edit awards':'+ Add award'}</button>`:''}</h3>${o.awards?`<p class="prose">${esc(o.awards)}</p>`:'<p class="none">No awards yet.</p>'}</section>
   <section class="sec"><h3>Notes ${st!=='trash'?`<button class="ghost" id="aNotes">${o.notes?'Edit notes':'+ Add notes'}</button>`:''}</h3>${o.notes?`<p class="prose">${esc(o.notes)}</p>`:`<p class="none">No notes yet.${st!=='trash'?' Tap <b>+ Add notes</b>.':''}</p>`}</section>
   <div class="actions">
    ${st==='trash'?'<button class="primary" id="aUntrash">Restore</button>':'<button class="primary" id="aEdit">Edit</button>'}
    ${st!=='trash'?'<button class="ghost" id="aShare">Share</button>':''}
    <button class="ghost" id="aPrint">Print</button>
+   ${st==='living'?'<button class="ghost" id="aLabel">Print a pot label</button>':''}
    ${st==='living'?'<button class="ghost" id="aGone">Sold / Given away</button><button class="ghost" id="aDead">Move to Deceased</button>':''}
    ${st==='deceased'||st==='gone'?'<button class="ghost" id="aRestore">Restore to collection</button>':''}
    ${st!=='trash'?'<button class="danger" id="aTrash">Move to Trash</button>':''}
@@ -509,7 +518,8 @@ function openDetail(id){S.openId=id;const o=S.orchids.find(x=>x.id===id);if(!o)r
  on('aDead',()=>markDeceased(o));on('aRestore',()=>moveTo(o,'living','Restore to collection?',`${o.name||'This orchid'} will move back to the Collection.`,'Restore'));
  on('aPrint',()=>printOne(o));on('aTrash',()=>trashTwoStep(o));
  on('aUntrash',()=>moveTo(o,STATUS_OF[o.prevStatus]||'living'));on('aShare',()=>shareOrchid(o));on('aGone',()=>markGone(o));
- on('aTime',()=>openTimeline(id));$('detail').querySelectorAll('[data-carenow]').forEach(b=>b.onclick=()=>careDone([id],b.dataset.carenow,today(),()=>openDetail(id),{}));on('aCareHist',()=>careHist(o));
+ on('aTime',()=>openTimeline(id));on('aLabel',()=>printLabels([o],displayName(o),true));on('aShow',()=>editShow({orchidId:id},()=>openDetail(id)));$('detail').querySelectorAll('[data-se]').forEach(b=>b.onclick=()=>editShow(S.shows.find(w=>w.id===b.dataset.se),()=>openDetail(id)));
+$('detail').querySelectorAll('[data-carenow]').forEach(b=>b.onclick=()=>careDone([id],b.dataset.carenow,today(),()=>openDetail(id),{}));on('aCareHist',()=>careHist(o));
  $('detail').querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>quickLog(o,b.dataset.quick));
  on('aNotes',()=>editNotes(o,'notes'));on('aAwards',()=>editNotes(o,'awards'));
 }
@@ -555,6 +565,7 @@ function shareText(o){
  const lg=(k,t)=>{const l=(o[k]||[]).filter(e=>e.date||e.text).sort((a,b)=>(a.date||'').localeCompare(b.date||''));if(l.length){L.push('',t);l.forEach(e=>L.push(`${fmtDate(e.date)||'No date'}: ${e.text}`))}};
  lg('blooms','BLOOMS');lg('repots','REPOTTING');lg('pests','PESTS / DISEASE');
  if(o.acquired)L.push('',`In the collection since ${fmtDate(o.acquired)}`);
+ {const w=showsOf(o.id).filter(judged);if(w.length)L.push('','SHOWS',...w.map(showLine))}
  if(o.awards)L.push('','AWARDS',o.awards);
  if(o.notes)L.push('','NOTES',o.notes);
  L.push('','Shared from Orchid Journal');return L.join('\n');
@@ -622,7 +633,7 @@ function renderLog(k,list){if(k==='pests'){$('log_pests').innerHTML=list.map((e,
  $('log_'+k).innerHTML=list.map((e,i)=>`<div class="entry" data-i="${i}"><input type="date" aria-label="Date" value="${esc(e.date||'')}"><textarea aria-label="Entry" rows="2">${esc(e.text||'')}</textarea><button type="button" aria-label="Remove entry" data-rm="${k}">✕</button></div>`).join('')}
 function readLog(k){return[...$('log_'+k).querySelectorAll('.entry')].map(r=>({date:r.querySelector('input[type=date]').value,text:k==='pests'?joinPest(readPest(r),r.querySelector('textarea').value.trim()):r.querySelector('textarea').value.trim()}))}
 function renderPhotos(){
- const mainId=E.o.mainPhoto||(E.photos[0]&&E.photos[0].id);
+ const mainId=E.o.mainPhoto||(E.photos.find(p=>p.caption!==TAG_CAP)||E.photos[0]||{}).id;
  $('ePhotos').innerHTML=E.photos.map(p=>`<div class="pe ${p.id===mainId?'main':''}" data-pid="${esc(p.id)}"><div style="aspect-ratio:1">${p.localThumb?`<img src="${p.localThumb}" alt="">`:imgSlot(p.thumb)}</div><div class="in"><input placeholder="Caption" value="${esc(p.caption||'')}" data-cap aria-label="Caption"><input type="date" value="${esc(p.date||'')}" data-pdate aria-label="Photo date"><div class="bt"><button type="button" data-main>★ Cover</button><button type="button" data-prm>Remove</button></div></div></div>`).join('');
 }
 function syncPhotoFields(){$('ePhotos').querySelectorAll('.pe').forEach(el=>{const p=E.photos.find(x=>x.id===el.dataset.pid);if(p){p.caption=el.querySelector('[data-cap]').value;p.date=el.querySelector('[data-pdate]').value}})}
@@ -675,14 +686,14 @@ async function cancelEdit(){
 /* ---------- spreadsheet menu ---------- */
 async function menu(){
  const a=(u,t)=>u?`<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:'';
- await dialog(`<h2>Where everything is kept</h2><p>Every orchid is saved in your Google account the moment you tap Save. The spreadsheet has tabs for the collection, deceased, sold or given away, trash, photos, wish list, care routines and care log, and your photos are in a Google Drive folder. A dated copy of the spreadsheet is also saved every Sunday.</p>
+ await dialog(`<h2>Where everything is kept</h2><p>Every orchid is saved in your Google account the moment you tap Save. The spreadsheet has tabs for the collection, deceased, sold or given away, trash, photos, wish list, shows, care routines and care log, and your photos are in a Google Drive folder. A dated copy of the spreadsheet is also saved every Sunday.</p>
   <div class="stack">${a(S.links.sheet,'Open the spreadsheet')}${a(S.links.photos,'Open the photos folder')}${a(S.links.backups,'Open the weekly backups')}${S.srv>=3?`<button class="ghost" data-v="loc" id="locBtn">Set the location of several orchids…</button><button class="ghost" data-v="care" id="careSw">${S.careOff?'Turn care reminders on':'Turn care reminders off'}</button>`:''}<button class="ghost" data-v="import" id="impBtn">Copy my data from Version 1…</button><button class="ghost" data-v="backup" id="bkNow">Make a backup copy now</button></div>
   <div class="btns"><button class="primary" data-v="cancel">Close</button></div>`);
 }
 document.addEventListener('click',async e=>{if(e.target.id==='locBtn'){setTimeout(()=>openLocations(backToList),0);return}if(e.target.id==='careSw'){setTimeout(()=>switchCare(!S.careOff),0);return}if(e.target.id==='impBtn'){setTimeout(importV1,0);return}if(e.target.id==='bkNow'){try{await busy('Copying…',()=>api('backupNow'));toast('Backup copy saved to Google Drive')}catch(err){toast(failMsg(err),5000)}}},true);
 
 /* ---------- help (update this whenever the app changes) ---------- */
-const HELP_UPDATED='December 22, 2026';
+const HELP_UPDATED='December 23, 2026';
 const HELP_ALL=[
  ['v2','What’s new in Version 2',`<ul><li><b>Full orchid names:</b> species or grex, cultivar and parentage, with links to look the plant up in the RHS Orchid Register and AOS OrchidPro.</li>
   <li><b>Where it grows:</b> location, temperature range (cool, intermediate, warm) and light level. Filter, sort and print by location.</li>
@@ -692,6 +703,9 @@ const HELP_ALL=[
   <li class="cr"><b>Care routines:</b> watering and fertilizing by location or group, with a slower rest season, one line per routine on the day, and a calendar for your phone. They can be turned off.</li>
   <li><b>Blooms:</b> what's in bloom, what to expect next, and a bloom calendar.</li>
   <li class="r2"><b>Wish list</b> for orchids you're looking for.</li>
+  <li><b>Scan:</b> open an orchid from its pot label<span class="rt">, or read a plant tag to fill in a new record</span>.</li>
+  <li class="r4"><b>Shows:</b> entries, ribbons, AOS awards, points and measurements.</li>
+  <li><b>Dashboard:</b> your collection in numbers.</li>
   <li><b>Photo timeline:</b> watch a plant change over time, with two photos side by side.</li></ul>
   <div class="tip">This is a preview. Keep using Version 1 for your real records until you decide to switch.</div>`],
  ['care','Care routines and reminders',`<p>Reminders are optional. If you'd rather water by feel, leave them off.</p>
@@ -707,6 +721,19 @@ const HELP_ALL=[
  ['blooms','Bloom stages, forecasts and the bloom calendar',`<ul><li>When you tap <b>+ Log bloom</b>, pick the stage: <b>In spike</b>, <b>In bloom</b> or <b>Finished blooming</b>. Logging all three lets the app work out how long spikes take and how long flowers last.</li>
   <li><b>Blooms</b> on the main screen shows what's in spike or bloom now, what to expect in the next 3 months, anything later than usual, and a month-by-month calendar.</li>
   <li>After one bloom the app guesses a year later. After two or more it uses that plant's own pattern.</li></ul>`],
+ ['labels','Pot labels you can scan',`<ul><li><b>Print them:</b> tap <b>Print</b>, choose <b>Plant labels for pots</b> and leave <b>Include a code to scan</b> ticked. For just one, open the orchid and tap <b>Print a pot label</b>.</li>
+  <li><b>Scan one:</b> tap <b>Scan</b>, then <b>A pot label I printed</b>, and hold the code in the picture. The orchid's page opens. Allow the camera when the phone asks.</li>
+  <li>The iPhone's own Camera app works too, but it opens the page in Safari, which asks for the passphrase the first time.</li>
+  <li>A label only holds a link. Nobody can see your records without the passphrase.</li><li>Cover paper labels with clear tape so they survive watering.</li></ul>`],
+ ['tags','Reading a plant tag',`<ul><li>Tap <b>Scan</b>, then <b>A plant tag, to add a new orchid</b>, and take a photo of the tag. You can also tap <b>Scan the plant tag</b> at the top of any Edit screen.</li>
+  <li>The app guesses the group, species or grex, cultivar, parentage, awards and price. <b>Always check them</b> before you tap <b>Use these</b>. Printed tags read best; handwriting and faded tags often need fixing.</li>
+  <li>The tag photo is kept with the orchid unless you untick it. It isn't used as the cover photo if there are others.</li>
+  <li><b>A plant tag, to see if I own it</b> is handy at shows and nurseries. It needs a connection.</li></ul>`],
+ ['shows','Shows and judging',`<ul><li>On an orchid's page tap <b>+ Log show</b>, or tap <b>Shows</b> on the main screen, then <b>+ Log a show</b>.</li>
+  <li><b>Before a show:</b> log each orchid you plan to enter and leave the result as <b>Not judged yet</b>. <b>+ Add an orchid</b> on the show's card fills in the show details for you, and <b>Print entry list</b> makes a checklist.</li>
+  <li><b>Afterwards:</b> tap <b>Add result</b> to record a ribbon or AOS award, points, award number, flower count, measurements and judges' comments.</li>
+  <li><b>Also add it to this orchid's Awards</b> copies the result into the Awards box.</li></ul>`],
+ ['dash','Dashboard',`<ul><li>Tap <b>Dashboard</b> for totals, groups, locations, bloom months, additions and losses by year, and a few highlights.</li><li>Tap a group or location bar to see those orchids.</li><li>It is worked out from what you've recorded, so blanks aren't counted.</li></ul>`],
  ['wish','Wish list',`<ul><li>On the <b>Wish list</b> tab tap <b>+ Add wish</b>. You can record how much you want it, where to find it, the price and a web link.</li>
   <li><b>Do I own this?</b> also checks the wish list, and can add a plant you don't have yet.</li>
   <li><b>I got it!</b> starts a new orchid record with everything already filled in, and takes it off the list when you save.</li>
@@ -744,17 +771,17 @@ const HELP_ALL=[
   <ul><li><b>Full records</b> or a <b>Short list</b> of the whole collection, one group, deceased, sold or given away, or just what's on your screen. Sort by group, name, date acquired, last bloom, where you got it, price and more.</li>
   <li><b>Care cheat sheet:</b> light, water, fertilizer and rest for each orchid.</li><li><b>Bloom report:</b> what bloomed between two dates.</li>
   <li><b>Bloom calendar:</b> which orchids bloom in each month.</li><li class="cr"><b>Care due:</b> a tick list for the next 7 days.</li><li class="r2"><b>Wish list</b>.</li>
-  <li><b>Plant labels:</b> small labels to cut out for pots.</li><li><b>Blank record sheet:</b> to fill in by hand at a show or nursery.</li>
+  <li><b>Plant labels:</b> small labels to cut out for pots, with a code to scan.</li><li class="r4"><b>Shows and awards:</b> every show record.</li><li><b>Blank record sheet:</b> to fill in by hand at a show or nursery.</li>
   <li>To print one orchid with all its photos, open it and tap <b>Print</b> at the bottom.</li></ul>`],
  ['safe','Keeping everything safe',`<ul><li><b>Move to Trash</b> asks twice before it does anything, and nothing in Trash is ever erased. Open it from the Trash tab and tap <b>Restore</b>.</li>
   <li>A dated copy of the whole spreadsheet is saved every Sunday. <b>Spreadsheet → Make a backup copy now</b> makes one any time.</li>
   <li>If a save fails (no internet), the app says <b>Not saved</b> and keeps what you typed so you can try again.</li></ul>`],
- ['sheet','The spreadsheet',`<p>Tap <b>Spreadsheet</b> to open the Google spreadsheet (one tab each for Collection, Deceased, Sold or given away, Trash, Photos, Wish list, Care routines and Care log), the photos folder, or the weekly backups.</p>
+ ['sheet','The spreadsheet',`<p>Tap <b>Spreadsheet</b> to open the Google spreadsheet (one tab each for Collection, Deceased, Sold or given away, Trash, Photos, Wish list, Shows, Care routines and Care log), the photos folder, or the weekly backups.</p>
   <div class="tip">Please make changes in the app rather than typing in the spreadsheet, so nothing gets out of step.</div>`]
 ];
 let helpFrom='listView';
 function openHelp(){
- const HELP=HELP_ALL.filter(([id])=>id==='care'?careOn():id==='careoff'?S.srv>=3:id==='wish'?S.srv>=2:true);
+ const HELP=HELP_ALL.filter(([id])=>id==='care'?careOn():id==='careoff'?S.srv>=3:id==='wish'?S.srv>=2:id==='shows'?S.srv>=4:id==='tags'?S.canRead:true);
  $('helpBody').innerHTML=`<h1 style="font-size:32px;margin:18px 0 0">How to use Orchid Journal</h1><nav>${HELP.map(([id,t])=>`<a href="#help-${id}" data-h="${id}">${t}</a>`).join('')}</nav>`+
   HELP.map(([id,t,body])=>`<section id="help-${id}"><h2>${t}</h2>${body}</section>`).join('')+`<p class="upd">Help last updated ${HELP_UPDATED}.</p>`;
  $('helpBody').querySelectorAll('[data-h]').forEach(a=>a.onclick=e=>{e.preventDefault();$('help-'+a.dataset.h).scrollIntoView({behavior:'smooth'})});
@@ -764,9 +791,9 @@ $('helpBtn').onclick=openHelp;
 $('hvClose').onclick=()=>{helpFrom==='listView'?backToList():show(helpFrom)};
 
 /* ---------- do I own this? ---------- */
-async function ownSearch(){
+async function ownSearch(pre){
  const all=S.orchids.filter(o=>o.status!=='trash');
- const pr=dialog(`<h2>Do I own this?</h2><p>Type part of a name. This checks everything, including deceased, sold and given away${S.offline?', and works without a connection':''}.</p><div class="stack"><input id="ownq" type="search" placeholder="e.g. Maudiae, Sunset, Paph" autocapitalize="none"><div id="ownres" class="stack"></div></div><div class="btns"><button class="primary" data-v="cancel">Done</button></div>`);
+ const pr=dialog(`<h2>Do I own this?</h2><p>Type part of a name. This checks everything, including deceased, sold and given away${S.offline?', and works without a connection':''}.</p><div class="stack"><input id="ownq" type="search" placeholder="e.g. Maudiae, Sunset, Paph" autocapitalize="none" value="${esc(pre||'')}"><button class="ghost rt" type="button" id="ownTag">Scan a plant tag</button><div id="ownres" class="stack"></div></div><div class="btns"><button class="primary" data-v="cancel">Done</button></div>`);
  const run=()=>{const words=$('ownq').value.toLowerCase().split(/\s+/).filter(Boolean);const box=$('ownres');
   if(!words.length){box.innerHTML=`<p class="none" style="margin:0">${all.length} orchids on record.</p>`;return}
   const hits=all.filter(o=>{const t=[displayName(o),fullName(o),o.group,o.section,o.grex,o.cultivar,o.parentage].join(' ').toLowerCase();return words.every(w=>t.includes(w))}).slice(0,30);
@@ -778,9 +805,10 @@ async function ownSearch(){
   if($('ownWish'))$('ownWish').onclick=()=>{const t=$('ownq').value.trim();shut();setTimeout(()=>editWish({name:t}),0)};
   box.querySelectorAll('[data-wid]').forEach(b=>b.onclick=()=>{shut();setTimeout(()=>editWish(S.wishes.find(w=>w.id===b.dataset.wid)),0)});
   box.querySelectorAll('[data-oid]').forEach(b=>b.onclick=()=>{$('dlg').querySelector('[data-v=cancel]').click();openDetail(b.dataset.oid)})};
+ $('ownTag').onclick=()=>{const f=pickPhoto();$('dlg').querySelector('[data-v=cancel]').click();f.then(tagOwn)};
  $('ownq').oninput=run;run();setTimeout(()=>$('ownq')?.focus(),50);await pr;
 }
-$('ownBtn').onclick=ownSearch;
+$('ownBtn').onclick=()=>ownSearch();
 
 /* ---------- copy data from Version 1 ---------- */
 async function importV1(){
@@ -1040,6 +1068,154 @@ function openAllPhotos(n=60){const by=new Map(S.orchids.filter(o=>o.status!=='tr
  panel('Photos',`<h2>Photos</h2><p class="lead">${ps.length?`${ps.length} photo${ps.length===1?'':'s'} across the collection, newest first. Tap one to open that orchid.`:'No photos yet. Add some from an orchid’s Edit screen.'}</p>${h}${open?'</div>':''}${ps.length>n?'<div class="acts" style="margin-top:20px"><button class="ghost" id="moreP">Show more</button></div>':''}`);
  wireGo(()=>openAllPhotos(n));if($('moreP'))$('moreP').onclick=()=>{const y=window.scrollY;openAllPhotos(n+60);window.scrollTo(0,y)}}
 
+/* ---------- scanning: pot labels (QR) and plant tags ---------- */
+const libs={};function loadLib(n){return libs[n]??=new Promise((res,rej)=>{const t=document.createElement('script');t.src='lib/'+n+'.js';t.onload=res;t.onerror=()=>{delete libs[n];rej(new Error('Not connected'))};document.head.append(t)})}
+const LABEL_URL=new URL('../o/',location.href.split('#')[0].split('?')[0]).href;
+function pickPhoto(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>res(i.files[0]||null);i.click()})}
+function codeToId(t){const m=String(t||'').match(/\/o\/?(?:index\.html)?#(.+)$/)||String(t||'').match(/#o=(.+)$/);if(!m)return'';try{return decodeURIComponent(m[1])}catch(e){return m[1]}}
+function openHash(){const m=location.hash.match(/^#o=(.+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);goCode(codeToId('#o='+m[1]))}
+function goCode(id){const o=S.orchids.find(x=>x.id===id);if(!o){toast('That label’s orchid isn’t in this app yet',5000);return}S.back=null;openDetail(id);if(o.status!=='living')toast(`${displayName(o)} is in ${TABNAME[o.status]}`,4000)}
+async function scanMenu(){const pr=dialog(`<h2>Scan</h2><div class="stack"><button class="primary" id="scQ">A pot label I printed</button><p style="margin:-4px 0 6px;font-size:15px">Opens that orchid's page.</p><button class="ghost rt" id="scT">A plant tag, to add a new orchid</button><button class="ghost rt" id="scO">A plant tag, to see if I own it</button></div><div class="btns"><button class="ghost" data-v="cancel">Cancel</button></div>`);
+ const shut=()=>$('dlg').querySelector('[data-v=cancel]').click();
+ $('scQ').onclick=()=>{shut();setTimeout(scanQR,0)};
+ $('scT').onclick=()=>{const f=pickPhoto();shut();f.then(x=>{if(x)tagInto(x,true)})};
+ $('scO').onclick=()=>{const f=pickPhoto();shut();f.then(tagOwn)};await pr}
+async function readQR(src,w,h){const k=Math.min(1,900/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);const q=jsQR(d.data,c.width,c.height);return q?q.data:''}
+async function scanQR(){
+ try{await busy('Getting ready…',()=>loadLib('jsqr'))}catch(e){toast('Scanning needs a connection the first time',4000);return}
+ let on=true,stream=null,found='';
+ const pr=dialog(`<h2>Scan a pot label</h2><p id="qm">Hold the square code inside the picture.</p><video id="qv" playsinline muted autoplay></video><div class="btns"><button class="ghost" id="qp" type="button">Use a photo instead</button><button class="primary" data-v="cancel">Cancel</button></div>`);
+ const shut=()=>{const c=$('dlg').querySelector('[data-v=cancel]');c&&c.click()};
+ const hit=t=>{const id=codeToId(t);if(!id){const m=$('qm');if(m)m.textContent='That code isn’t one of your pot labels. Try another.';return false}found=id;shut();return true};
+ $('qp').onclick=async()=>{const f=await pickPhoto();if(!f||!on)return;try{const b=await createImageBitmap(f);const t=await readQR(b,b.width,b.height);if(!t)$('qm').textContent='No code found in that photo. Get closer and try again.';else hit(t)}catch(e){$('qm').textContent='That photo couldn’t be read.'}};
+ (async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}},audio:false});if(!on){stream.getTracks().forEach(t=>t.stop());return}
+   const v=$('qv');v.srcObject=stream;await v.play().catch(()=>{});
+   while(on){if(v.videoWidth){const t=await readQR(v,v.videoWidth,v.videoHeight);if(on&&t&&hit(t))break}await new Promise(r=>setTimeout(r,150))}}
+  catch(e){if(on&&$('qv')){$('qv').classList.add('hidden');$('qm').textContent='The camera isn’t available. Allow it when asked, or tap Use a photo instead.'}}})();
+ await pr;on=false;if(stream)stream.getTracks().forEach(t=>t.stop());if(found)goCode(found)}
+
+const GENUS={phal:'Phalaenopsis',den:'Dendrobium',paph:'Paphiopedilum',phrag:'Phragmipedium',c:'Cattleya',catt:'Cattleya',onc:'Oncidium',v:'Vanda',cym:'Cymbidium',bulb:'Bulbophyllum',masd:'Masdevallia',milt:'Miltonia',mps:'Miltoniopsis',rlc:'Rhyncholaeliocattleya',blc:'Brassolaeliocattleya',lc:'Laeliocattleya',slc:'Sophrolaeliocattleya',epi:'Epidendrum',e:'Encyclia',encycl:'Encyclia',l:'Laelia',b:'Brassavola',brs:'Brassia',z:'Zygopetalum',zygo:'Zygopetalum',coel:'Coelogyne',max:'Maxillaria',drac:'Dracula',pths:'Pleurothallis',tolu:'Tolumnia',ascda:'Ascocenda',neof:'Neofinetia',dtps:'Doritaenopsis',ctt:'Cattlianthe',lyc:'Lycaste',stan:'Stanhopea',pyp:'Psychopsis',gur:'Guarianthe',ctyh:'Cattleychea',angcm:'Angraecum',aer:'Aerides',ctsm:'Catasetum',fdk:'Fredclarkeara',cyc:'Cycnoches',spa:'Spathoglottis',soph:'Sophronitis',rhy:'Rhynchostylis',rhv:'Rhynchovanda'};
+// Guess which words on the tag are which. She checks everything before it is used.
+function parseTag(text){
+ let L=String(text||'').split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>/[A-Za-z0-9]/.test(x)),out={group:'',grex:'',cultivar:'',parentage:'',awards:'',price:''},aw=[];
+ const fulls=[...new Set([...COMMON_GROUPS,...Object.values(GENUS),...S.orchids.map(o=>(o.group||'').trim()).filter(Boolean)])];
+ const cross=/\s[x×X✕]\s/;
+ L=L.map(x=>x.replace(/\b(FCC|AM|HCC|CCM|CCE|CHM|CBR|JC|AQ|AD)\s?\/\s?([A-Z]{2,5})\b/g,(m,a,b)=>{aw.push(a+'/'+b);return ' '})
+  .replace(/\$\s?(\d+(?:\.\d\d)?)/,(m)=>{out.price=out.price||m.replace(/\s/g,'');return ' '}));
+ out.awards=aw.join(', ');
+ L=L.map(x=>x.replace(/\(([^)]*)\)?/,(m,a)=>{if(!out.parentage&&(cross.test(' '+a+' ')||/ [×x] ?/.test(a))){out.parentage=a.trim();return ' '}return m}));
+ L=L.map(x=>x.replace(/(^|\s)['‘’"“”`´]([^'‘’"“”`´]{2,40})['‘’"“”`´](?=$|[\s,.;:)])/,(m,a,b)=>{if(out.cultivar)return m;out.cultivar=b.trim();return ' '}).replace(/\s+/g,' ').trim()).filter(x=>/[A-Za-z]{2}/.test(x));
+ const genus=t=>{const raw=t.replace(/[,:;]+$/,''),k=raw.replace(/\.$/,'').toLowerCase();if(!k)return'';const f=fulls.find(g=>g.toLowerCase()===k);if(f)return f;return GENUS[k]&&(k.length>2||/\.$/.test(t))?GENUS[k]:''};
+ for(let i=0;i<L.length&&!out.group;i++){const w=L[i].split(' ');for(let j=0;j<Math.min(w.length,3);j++){const g=genus(w[j]);if(!g)continue;out.group=g;let rest=w.slice(j+1).join(' ');
+   if(cross.test(rest)&&!out.parentage){out.parentage=rest;rest='';L[i]=''}else{if(!rest&&L[i+1]&&!cross.test(L[i+1])){rest=L[i+1];L[i+1]=''}L[i]=''}
+   out.grex=rest;break}}
+ if(!out.parentage){const k=L.findIndex(x=>cross.test(x));if(k>=0){out.parentage=L[k];L[k]=''}}
+ if(!out.group&&!out.grex){const k=L.findIndex(x=>/^[A-Z][a-z]/.test(x));if(k>=0)out.grex=L[k]}
+ out.grex=out.grex.replace(/^[\s,.;:–-]+|[\s,;:–-]+$/g,'').replace(/\s+\d{1,2}["”]?\s*(pot)?$/i,'');return out}
+async function readTagPhoto(f){const full=await shrink(f,1600,.85),thumb=await shrink(f,480,.8);const text=await busy('Reading the tag…',()=>api('readTag',full.split(',')[1]));return{full,thumb,text}}
+const tagFail=e=>toast(/Not connected/.test(e.message)?'Reading a tag needs an internet connection':'The tag couldn’t be read. Try again, closer and in good light.',5000);
+async function tagOwn(f){if(!f)return;let t;try{t=await readTagPhoto(f)}catch(e){tagFail(e);return}const g=parseTag(t.text);if(!t.text.trim())toast('No words found on that tag. Type the name instead.',4000);ownSearch(g.grex||g.cultivar||g.parentage)}
+async function tagInto(f,fresh){if(!f)return;let t;try{t=await readTagPhoto(f)}catch(e){tagFail(e);return}
+ if(!t.text.trim()){toast('No words found. Try again, closer and in good light.',5000);if(!fresh)return}
+ const g=parseTag(t.text),cur=k=>fresh?'':$(FIELDS[k]).value.trim(),val=k=>cur(k)||g[k]||'',grp=val('group'),gs=[...new Set([...COMMON_GROUPS,...S.orchids.map(o=>(o.group||'').trim()).filter(Boolean),...(grp?[grp]:[])])].sort((a,b)=>a.localeCompare(b));
+ const inp=(k,l)=>`<div><label for="t_${k}">${l}</label><input id="t_${k}" value="${esc(val(k))}"></div>`;
+ const v=await dialog(`<h2>Check the tag</h2><p>This is the app's best guess. Fix anything it got wrong.</p><div class="stack"><img src="${t.thumb}" alt="The plant tag" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:var(--grey)">
+  <details><summary>All the words it read</summary><div class="prose">${esc(t.text)||'Nothing'}</div></details>
+  <div><label for="t_group">Group</label><select id="t_group"><option value="">Choose a group…</option>${gs.map(x=>`<option${x===grp?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
+  ${inp('grex','Species / grex')}${inp('cultivar','Cultivar')}${inp('parentage','Parentage')}${inp('awards','Awards')}${inp('price','Price')}
+  <label class="radio"><input type="checkbox" id="t_keep" checked> Keep this photo with the orchid</label></div><div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Use these</button></div>`,
+  {collect:()=>{const o={keep:$('t_keep').checked};['group','grex','cultivar','parentage','awards','price'].forEach(k=>o[k]=$('t_'+k).value.trim());return o}});
+ if(!v)return;if(fresh)openEdit(null);if(!E)return;
+ buildGroupSelect(v.group);['grex','cultivar','parentage','awards','price'].forEach(k=>$(FIELDS[k]).value=v[k]);updateFullNameHint();
+ if(v.keep){syncPhotoFields();E.photos.push({id:'new-'+uid(),isNew:true,full:t.full,localThumb:t.thumb,caption:TAG_CAP,date:today()});renderPhotos()}
+ toast('Filled in. Check it over, then Save.',4000)}
+
+/* ---------- pot labels ---------- */
+function qrSVG(t){const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+4} ${y+4}h1v1h-1z`;return `<svg viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="Code to scan"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
+async function printLabels(list,who,qr){
+ if(qr)try{await busy('Preparing…',()=>loadLib('qrcode'))}catch(e){toast('The codes need a connection the first time',4000);return}
+ openPrint(`<style>.labs{display:grid;grid-template-columns:repeat(${qr?2:3},minmax(0,1fr));gap:0}.lab{border:1px dashed #aaa;padding:6px 10px;min-height:1in;break-inside:avoid;page-break-inside:avoid;display:flex;gap:8px;align-items:center}.lab svg{width:1in;height:1in;flex:none}.lab b{display:block;font-size:15px;font-family:'Playfair Display',Georgia,serif;line-height:1.15}.lab span{display:block;font-size:12px;color:#444}</style>
+ <h1>${esc(who)}</h1><div class="sub">${list.length} label${list.length===1?'':'s'} · cut along the dashed lines${qr?' · scan a code to open that orchid':''}</div><div class="labs">${list.map(o=>`<div class="lab">${qr?qrSVG(LABEL_URL+'#'+encodeURIComponent(o.id)):''}<div><b>${esc(displayName(o))}</b>${o.grex&&fullName(o)!==displayName(o)?`<span><i>${esc(fullName(o))}</i></span>`:''}${o.group&&!displayName(o).includes(o.group)?`<span>${esc(o.group)}${o.section?' · '+esc(o.section):''}</span>`:''}${o.acquired?`<span>Since ${esc(fmtDate(o.acquired))}</span>`:''}</div></div>`).join('')}</div>`)}
+
+/* ---------- shows and judging ---------- */
+const AOS={'HCC/AOS':['Highly Commended Certificate',75,79],'AM/AOS':['Award of Merit',80,89],'FCC/AOS':['First Class Certificate',90,100],'CCM/AOS':['Certificate of Cultural Merit',80,89],'CCE/AOS':['Certificate of Cultural Excellence',90,100],'CHM/AOS':['Certificate of Horticultural Merit'],'CBR/AOS':['Certificate of Botanical Recognition'],'JC/AOS':["Judges' Commendation"]};
+const RIBBONS=['1st place','2nd place','3rd place','Honorable mention','Best of class','Best in show','Trophy'];
+const showsOf=id=>S.shows.filter(w=>w.orchidId===id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+const judged=w=>!!w.result,won=w=>w.result&&w.result!=='No award';
+const MEAS=[['spread','Natural spread (cm)'],['dorsal','Dorsal sepal (cm)'],['petal','Petals (cm)'],['lateral','Lateral sepals (cm)'],['lip','Lip (cm)']];
+const showName=w=>{const o=S.orchids.find(x=>x.id===w.orchidId);return o?displayName(o):w.orchidName||'Unknown orchid'};
+const measTxt=w=>[[w.flowers,'flowers'],[w.buds,'buds'],[w.spikes,'spikes']].filter(x=>x[0]).map(x=>x.join(' ')).concat(MEAS.filter(([k])=>w[k]).map(([k,l])=>l.replace(' (cm)','').toLowerCase()+' '+w[k]+' cm')).join(', ');
+const showLine=w=>[fmtDate(w.date)||'No date',': ',[w.show,w.cls&&'class '+w.cls,w.result||'not judged yet',w.points&&w.points+' points',w.awardNo&&'no. '+w.awardNo].filter(Boolean).join(', ')].join('');
+function putShow(w){S.shows=S.shows.filter(x=>x.id!==w.id);if(w.status!=='removed')S.shows.push(w);persist()}
+function showsHTML(o){const l=showsOf(o.id);return l.length?`<div class="dl">${l.map(w=>`<div class="dr"><label>${esc(w.show)}<small>${esc([fmtDate(w.date),w.place,w.cls&&'Class '+w.cls].filter(Boolean).join(' · '))}</small><span class="tag ${won(w)?'p1':''}" style="margin:4px 0 2px">${esc((w.result||'Not judged yet')+(w.points?` · ${w.points} points`:''))}</span>${measTxt(w)?`<small>${esc(measTxt(w))}</small>`:''}${w.comments?`<div class="prose" style="font-weight:400">${esc(w.comments)}</div>`:''}</label>${o.status!=='trash'?`<button data-se="${esc(w.id)}">Edit</button>`:''}</div>`).join('')}</div>`:'<p class="none">No shows logged yet.</p>'}
+async function editShow(w,after){
+ const known=S.shows.some(x=>x.id===w.id),shows=[...new Map([...S.shows].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>[x.show,x])).values()],o0=S.orchids.find(o=>o.id===w.orchidId);
+ const L=[...livingO(),...(o0&&o0.status!=='living'?[o0]:[])].sort(sortByName);if(!L.length){toast('Add an orchid first');return}
+ const known_=['',...Object.keys(AOS),...RIBBONS,'No award'],oth=w.result&&!known_.includes(w.result);
+ const inp=(k,l,x='')=>`<div><label for="h_${k}">${l}</label><input id="h_${k}" value="${esc(w[k]||'')}" ${x}></div>`;let rm=false;
+ const pr=dialog(`<h2>${known?'Show record':'Log a show'}</h2><div class="stack"><div><label for="h_orchidId">Orchid</label><select id="h_orchidId"${known?' disabled':''}><option value="">Choose an orchid…</option>${L.map(o=>`<option value="${esc(o.id)}"${o.id===w.orchidId?' selected':''}>${esc(displayName(o))}</option>`).join('')}</select></div>
+  ${inp('show','Show or judging','list="showl" placeholder="e.g. Spring Orchid Show" autocapitalize="words"')}<datalist id="showl">${shows.map(x=>`<option value="${esc(x.show)}">`).join('')}</datalist>
+  <div class="row" style="margin:0"><div><label for="h_date">Date</label><input type="date" id="h_date" value="${esc(w.date||'')}"></div>${inp('place','Place')}</div>
+  ${inp('cls','Class','placeholder="Class number or name"')}
+  <div><label for="h_res">Result</label><select id="h_res"><option value="">Not judged yet</option><optgroup label="Ribbons">${RIBBONS.map(x=>`<option${x===w.result?' selected':''}>${x}</option>`).join('')}</optgroup><optgroup label="AOS awards">${Object.entries(AOS).map(([k,x])=>`<option value="${k}"${k===w.result?' selected':''}>${k} – ${esc(x[0])}</option>`).join('')}</optgroup><option${w.result==='No award'?' selected':''}>No award</option><option value="__o"${oth?' selected':''}>Something else…</option></select><input id="h_reso" class="${oth?'':'hidden'}" style="margin-top:8px" placeholder="What it won" value="${oth?esc(w.result):''}"></div>
+  <div class="row" style="margin:0">${inp('points','Points','inputmode="decimal"')}${inp('awardNo','Award number')}</div><p class="hint" id="h_hint" style="margin:0"></p>
+  <details${['flowers','buds','spikes',...MEAS.map(x=>x[0])].some(k=>w[k])?' open':''}><summary>Flower count and measurements</summary><div class="row">${inp('flowers','Flowers','inputmode="numeric"')}${inp('buds','Buds','inputmode="numeric"')}${inp('spikes','Spikes','inputmode="numeric"')}</div><p class="hint" style="margin:0 0 6px">Width × height, in centimeters.</p><div class="row">${MEAS.map(([k,l])=>inp(k,l,'placeholder="W × H"')).join('')}</div></details>
+  <div><label for="h_comments">Judges' comments and notes</label><textarea id="h_comments">${esc(w.comments||'')}</textarea></div>
+  <label class="radio hidden" id="h_awb"><input type="checkbox" id="h_aw"${known?'':' checked'}> Also add it to this orchid's Awards</label>
+  ${known?'<button class="danger" data-v="rm" id="h_rm">Remove this show record</button>':''}</div><div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Save</button></div>`,
+  {collect:()=>{const v={...w};['orchidId','show','date','place','cls','points','awardNo','flowers','buds','spikes','comments',...MEAS.map(x=>x[0])].forEach(k=>v[k]=$('h_'+k).value.trim());v.result=$('h_res').value==='__o'?$('h_reso').value.trim():$('h_res').value;return{v,aw:!$('h_awb').classList.contains('hidden')&&$('h_aw').checked}}});
+ const sync=()=>{const x=$('h_res').value,a=AOS[x],n=parseFloat($('h_points').value);$('h_reso').classList.toggle('hidden',x!=='__o');$('h_awb').classList.toggle('hidden',!x||x==='No award');$('h_hint').textContent=a&&a[1]&&n&&(n<a[1]||n>=a[2]+1)?`${x} is normally ${a[1]}–${a[2]} points. Double-check the award or the points.`:''};
+ $('h_res').onchange=sync;$('h_points').oninput=sync;sync();
+ $('h_show').onchange=()=>{const x=shows.find(y=>y.show===$('h_show').value.trim());if(x){if(!$('h_date').value)$('h_date').value=x.date||'';if(!$('h_place').value)$('h_place').value=x.place||''}};
+ if($('h_rm'))$('h_rm').addEventListener('click',()=>rm=true,true);
+ const got=await pr;if(!got)return;let {v,aw}=got;const again=m=>{toast(m,5000);setTimeout(()=>editShow(v,after),300)};
+ if(rm){if(!await confirmBox('Remove this show record?','It stops showing in the app. It stays in the spreadsheet, marked as removed. The Awards box is not changed.','Remove','danger'))return;v={id:w.id,status:'removed'}}
+ else{if(!v.orchidId)return again('Choose the orchid');if(!v.show)return again('Name the show or judging');v.id=v.id||'S'+uid();const o=S.orchids.find(x=>x.id===v.orchidId);v.orchidName=o?displayName(o):v.orchidName||''}
+ let saved;try{saved=await busy('Saving…',()=>api('saveShow',v));putShow(saved)}catch(e){if(rm)toast(failMsg(e),5000);else again(failMsg(e));return}
+ if(!rm&&aw){const o=S.orchids.find(x=>x.id===v.orchidId),line=showLine(saved);if(o&&!(o.awards||'').includes(line))try{upsert(await busy('Saving…',()=>api('saveOrchid',{...o,awards:[(o.awards||'').trim(),line].filter(Boolean).join('\n')})))}catch(e){after(saved);toast('The show was saved, but not the Awards box. Add it there by hand.',6000);return}}
+ after(saved);toast(rm?'Show record removed':'Show saved')}
+function showEvents(){const m=new Map();S.shows.forEach(w=>{const k=w.show+'|'+w.date;if(!m.has(k))m.set(k,{show:w.show,date:w.date,place:'',l:[]});const e=m.get(k);e.l.push(w);e.place=e.place||w.place});const v=[...m.values()];v.forEach(e=>e.l.sort((a,b)=>showName(a).localeCompare(showName(b))));return v}
+function openShows(){const t=today(),E_=showEvents(),up=E_.filter(e=>e.date>=t).sort((a,b)=>a.date.localeCompare(b.date)),past=E_.filter(e=>!(e.date>=t)).sort((a,b)=>String(b.date).localeCompare(String(a.date))),W=S.shows.filter(won),aos=W.filter(w=>AOS[w.result]).length,all=[...up,...past];
+ const card=e=>{const i=all.indexOf(e);return `<div class="job"><b class="t">${esc(e.show)}</b><small>${esc([fmtDate(e.date)||'No date',e.place].filter(Boolean).join(' · '))}</small><div class="dl" style="margin-top:10px">${e.l.map(w=>`<div class="dr" style="background:var(--card)"><label data-go="${esc(w.orchidId)}">${esc(showName(w))}<small>${esc([w.cls&&'Class '+w.cls,w.result||(e.date>=t?'':'Not judged yet'),w.points&&w.points+' points'].filter(Boolean).join(' · '))}</small></label><button data-se="${esc(w.id)}">${e.date<=t&&!w.result?'Add result':'Edit'}</button></div>`).join('')}</div><div class="acts"><button class="ghost" data-add="${i}">+ Add an orchid</button><button class="ghost" data-pl="${i}">Print entry list</button></div></div>`};
+ panel('Shows',`<h2>Shows</h2><p class="lead">${S.shows.length?`${n_(all.length,'show')} · ${W.length===1?'1 award or ribbon':W.length+' awards and ribbons'}${aos?` · ${aos} from the AOS`:''}`:'Keep track of what you enter, how it is judged and the measurements.'}</p>
+  <div class="acts"><button class="primary" id="shNew">+ Log a show</button>${S.shows.length?'<button class="ghost" id="shPrint">Print them all</button>':''}</div>
+  ${up.length?`<h3>Coming up</h3><div class="dl">${up.map(card).join('')}</div>`:''}${past.length?`<h3>Past shows</h3><div class="dl">${past.map(card).join('')}</div>`:''}
+  ${S.shows.length?'':'<p>For a show that is coming up, log each orchid now and leave the result as “Not judged yet”. Add the results afterwards.</p>'}`);
+ const here=()=>openShows();wireGo(here);$('shNew').onclick=()=>editShow({},here);if($('shPrint'))$('shPrint').onclick=printShows;const P=$('panel');
+ P.querySelectorAll('[data-se]').forEach(b=>b.onclick=()=>editShow(S.shows.find(w=>w.id===b.dataset.se),here));
+ P.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const e=all[+b.dataset.add];editShow({show:e.show,date:e.date,place:e.place},here)});
+ P.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const e=all[+b.dataset.pl];openPrint(`<h1>${esc(e.show)}</h1><div class="sub">${esc([fmtDate(e.date),e.place,n_(e.l.length)].filter(Boolean).join(' · '))}</div><table><thead><tr><th></th><th>Orchid</th><th>Group</th><th>Parentage</th><th>Class</th><th>Result</th></tr></thead><tbody>${e.l.map(w=>{const o=S.orchids.find(x=>x.id===w.orchidId)||{};return `<tr><td style="font-size:18px">☐</td><td><b>${esc(showName(w))}</b>${o.grex&&fullName(o)!==displayName(o)?`<br><i>${esc(fullName(o))}</i>`:''}</td><td>${esc(o.group)}</td><td>${esc(o.parentage)}</td><td>${esc(w.cls)}</td><td>${esc(w.result)}</td></tr>`}).join('')}</tbody></table>`)})}
+function printShows(){const l=[...S.shows].sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!l.length){toast('No shows logged yet');return}
+ openPrint(`<h1>Shows and awards</h1><div class="sub">${n_(l.length,'record')}</div><table><thead><tr><th>Date</th><th>Show</th><th>Orchid</th><th>Class</th><th>Result</th><th>Points</th><th>Measurements and comments</th></tr></thead><tbody>${l.map(w=>`<tr><td style="white-space:nowrap">${esc(fmtDate(w.date))}</td><td>${esc(w.show)}${w.place?`<br>${esc(w.place)}`:''}</td><td><b>${esc(showName(w))}</b></td><td>${esc(w.cls)}</td><td>${esc(w.result)}${w.awardNo?`<br>No. ${esc(w.awardNo)}`:''}</td><td>${esc(w.points)}</td><td>${esc([measTxt(w),w.comments].filter(Boolean).join('. '))}</td></tr>`).join('')}</tbody></table>`)}
+
+/* ---------- dashboard ---------- */
+const priceNum=v=>{const m=String(v||'').replace(/,/g,'').match(/\d+(\.\d+)?/);return m?+m[0]:null};
+function openDash(){const L=livingO(),D=S.orchids.filter(o=>o.status==='deceased'),G=S.orchids.filter(o=>o.status==='gone'),yr=today().slice(0,4),every=[...L,...D,...G];
+ const tally=f=>{const m={};L.forEach(o=>{const k=(o[f]||'').trim();if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))};
+ const bars=(l,attr,top=12)=>{const mx=Math.max(1,...l.map(x=>x[1])),sh=l.length>top+1?l.slice(0,top):l,rest=l.slice(sh.length),row=([k,n],b)=>`<${b?`button ${b}="${esc(k)}"`:'div'}><span>${esc(k)}</span><span class="bx"><i style="width:${Math.max(1,n/mx*82)}%"></i>${n}</span></${b?'button':'div'}>`;
+  return `<div class="hb">${sh.map(x=>row(x,attr)).join('')}${rest.length?row([`${rest.length} others`,rest.reduce((a,x)=>a+x[1],0)]):''}</div>`};
+ const byYear=(l,f)=>{const m={};l.forEach(o=>{const y=String(o[f]||'').slice(0,4);if(/^\d{4}$/.test(y))m[y]=(m[y]||0)+1});return Object.entries(m).sort((a,b)=>b[0].localeCompare(a[0]))};
+ const pr=L.map(o=>priceNum(o.price)).filter(n=>n!==null),paid=pr.reduce((a,b)=>a+b,0),info=L.map(o=>[o,bloomInfo(o)]),now=info.filter(x=>x[1].now),W=S.shows.filter(won).length,due=jobs(today()).length;
+ const mon=monthMap().map(l=>l.length),mmx=Math.max(1,...mon),gs=tally('group'),ls=tally('location'),added=byYear(every,'acquired'),lost=byYear(D,'diedDate'),kept=L.length+D.length;
+ const H=[];const old=[...L].filter(o=>o.acquired).sort((a,b)=>a.acquired.localeCompare(b.acquired))[0];if(old)H.push(['Longest with you',old,'since '+fmtDate(old.acquired)]);
+ const mb=[...info].sort((a,b)=>b[1].count-a[1].count)[0];if(mb&&mb[1].count>1)H.push(['Most blooms logged',mb[0],`${mb[1].count} times`]);
+ const nw=[...L].filter(o=>o.acquired).sort((a,b)=>b.acquired.localeCompare(a.acquired))[0];if(nw&&nw!==old)H.push(['Newest',nw,'since '+fmtDate(nw.acquired)]);
+ const quiet=info.filter(([o,b])=>b.last&&!b.now&&dayNum(today())-dayNum(b.last)>730);
+ const pest={};every.forEach(o=>(o.pests||[]).forEach(e=>{const p=splitPest(e.text).p;if(p)pest[p]=(pest[p]||0)+1}));const ps=Object.entries(pest).sort((a,b)=>b[1]-a[1]);
+ const tile=(n,t)=>`<div><b>${n}</b><span>${t}</span></div>`;
+ panel('Dashboard',`<h2>Dashboard</h2><p class="lead">Your collection at a glance.</p>
+  <div class="tiles">${tile(L.length,'orchids in the collection')}${tile(gs.length,gs.length===1?'group':'groups')}${tile(L.filter(o=>String(o.acquired).startsWith(yr)).length,'added in '+yr)}${tile(now.length,'in spike or bloom')}${careOn()?tile(due,due===1?'care job due':'care jobs due'):''}${S.srv>=4?tile(W,W===1?'show award or ribbon':'show awards and ribbons'):''}${pr.length?tile('$'+Math.round(paid).toLocaleString(),pr.length===1?'paid, for the one with a price':`paid, for the ${pr.length} with a price`):''}</div>
+  ${gs.length?`<h3>By group</h3><p class="lead">Tap one to see those orchids.</p>${bars(gs,'data-fg')}`:''}
+  ${ls.length?`<h3>By location</h3>${bars(ls,'data-fl')}${L.some(o=>!(o.location||'').trim())?`<p class="lead">${n_(L.filter(o=>!(o.location||'').trim()).length)} with no location.</p>`:''}`:''}
+  ${mon.some(Boolean)?`<h3>When they bloom</h3><p class="lead">How many of your orchids have started blooming in each month.</p><div class="vb">${mon.map((n,i)=>`<div title="${MON[i]}: ${n}">${n||''}<i style="height:${n/mmx*82}%"></i></div>`).join('')}</div><div class="vl">${MON.map(m=>`<span>${m[0]}</span>`).join('')}</div>`:''}
+  ${added.length?`<h3>Added each year</h3><p class="lead">Includes ones no longer here.</p>${bars(added)}`:''}
+  ${D.length?`<h3>Losses</h3><p class="lead">${L.length} of the ${kept} orchids you've kept are still growing (${Math.round(L.length/kept*100)}%). Sold and gifted ones aren't counted.</p>${bars(lost)}`:''}
+  ${ps.length?`<h3>Pests and disease logged</h3>${bars(ps,'',6)}`:''}
+  ${H.length?`<h3>Highlights</h3><div class="dl">${H.map(([t,o,x])=>orchidRow(o,`${esc(t)} · ${esc(x)}`)).join('')}</div>`:''}
+  ${quiet.length?`<h3>No bloom in over 2 years</h3><div class="dl">${quiet.map(([o,b])=>orchidRow(o,`Last bloom ${esc(fmtDate(b.last))}`)).join('')}</div>`:''}`);
+ wireGo(openDash);const f=(k,v)=>{S.tab='living';S.q='';$('q').value='';S.group=S.loc=S.temp='';$('fTemp').value='';S[k]=v;backToList()};
+ $('panel').querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>f('group',b.dataset.fg));$('panel').querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>f('loc',b.dataset.fl))}
+
 /* ---------- printing ---------- */
 function currentView(){let list=S.orchids.filter(o=>o.status===S.tab);
  if(S.group)list=list.filter(o=>(o.group||'').trim()===S.group);
@@ -1058,13 +1234,14 @@ function bodyPrint(o,pub){
  ${o.status==='living'&&schedLines(o).length?`<div class="kv">${schedLines(o).map(([k,v])=>field(k,v)).join('')}</div>`:''}
  ${o.diedCause?`<div class="ps"><b>What happened</b><div>${esc(o.diedCause)}</div></div>`:''}
  ${logPrint(o,'blooms')}${logPrint(o,'repots')}${logPrint(o,'pests')}
+ ${showsOf(o.id).length?`<div class="ps"><b>Shows and judging</b>${showsOf(o.id).map(w=>`<div>${esc(showLine(w))}${w.comments?`. ${esc(w.comments)}`:''}</div>`).join('')}</div>`:''}
  ${o.awards?`<div class="ps"><b>Awards</b><div>${esc(o.awards)}</div></div>`:''}
  ${o.notes?`<div class="ps"><b>Notes</b><div>${esc(o.notes)}</div></div>`:''}`}
 async function ensureImgs(ids){const need=[...new Set(ids.filter(id=>id&&!img.get(id)))];
  for(let i=0;i<need.length;i+=8){$('busyMsg').textContent=`Getting photos ${Math.min(i+8,need.length)} of ${need.length}…`;
   const got=await api('getImages',need.slice(i,i+8));Object.entries(got).forEach(([k,v])=>v&&img.set(k,v))}}
 function openPrint(html){$('pvdoc').innerHTML=html+`<div class="pfoot">Printed from Orchid Journal on ${esc(new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}))}</div>`;document.body.classList.add('pv-open');window.scrollTo(0,0)}
-const PRINT_KINDS=[['records','Full records'],['list','Short list (one line each)'],['care','Care cheat sheet'],['bloom','Bloom report for a date range'],['due','Care due in the next 7 days'],['cal','Bloom calendar by month'],['wish','Wish list'],['labels','Plant labels for pots'],['blank','Blank record sheet (fill in by hand)']];
+const PRINT_KINDS=[['records','Full records'],['list','Short list (one line each)'],['care','Care cheat sheet'],['bloom','Bloom report for a date range'],['due','Care due in the next 7 days'],['cal','Bloom calendar by month'],['wish','Wish list'],['shows','Shows and awards'],['labels','Plant labels for pots'],['blank','Blank record sheet (fill in by hand)']];
 const SORTS={group:'Group (with a heading for each group)',location:'Location (with a heading for each location)',name:'Name A–Z',acqNew:'Date acquired, newest first',acqOld:'Date acquired, oldest first',bloom:'Most recent bloom first',origin:'Where I got it',price:'Price, highest first',died:'Date died, most recent first',gone:'Date it left, most recent first'};
 function sortSections(list,order,noGroups){
  const num=s=>{const n=parseFloat(String(s||'').replace(/[^0-9.]/g,''));return isNaN(n)?-1:n};
@@ -1089,7 +1266,7 @@ async function printMenu(){
  const y=new Date().getFullYear();
  const pr=dialog(`<h2>Print</h2><p>You'll see a preview before anything prints.</p>
   <div class="stack">
-   <div><label for="pk">What kind of printout?</label><select id="pk">${PRINT_KINDS.filter(([k])=>k==='due'?careOn():k==='wish'?S.srv>=2:true).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></div>
+   <div><label for="pk">What kind of printout?</label><select id="pk">${PRINT_KINDS.filter(([k])=>k==='due'?careOn():k==='wish'?S.srv>=2:k==='shows'?S.srv>=4:true).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></div>
    <div id="pwBox" class="stack"><label style="margin:0">Which orchids?</label>
     <label class="radio"><input type="radio" name="pw" value="all" checked> Whole collection</label>
     <label class="radio"><input type="radio" name="pw" value="group"> One group</label>
@@ -1100,14 +1277,15 @@ async function printMenu(){
    <div id="poBox"><label for="po">Sort by</label><select id="po">${Object.entries(SORTS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></div>
    <div id="pdBox" class="row" style="margin:0"><div><label for="pd1">From</label><input id="pd1" type="date" value="${y}-01-01"></div><div><label for="pd2">To</label><input id="pd2" type="date" value="${today()}"></div></div>
    <label class="radio" id="pphBox"><input type="checkbox" id="pph" checked> Include the cover photo</label>
+   <label class="radio" id="pqrBox"><input type="checkbox" id="pqr" checked> Include a code to scan</label>
   </div>
   <div class="btns"><button class="ghost" data-v="cancel">Cancel</button><button class="primary" data-v="ok">Preview</button></div>`,
-  {collect:()=>({kind:$('pk').value,what:document.querySelector('input[name=pw]:checked').value,group:$('pg').value,order:$('po').value,photos:$('pph').checked,from:$('pd1').value,to:$('pd2').value})});
- const sync=()=>{const k=$('pk').value;const own=['blank','due','cal','wish'].includes(k);$('pwBox').classList.toggle('hidden',own);$('poBox').classList.toggle('hidden',own||k==='bloom');$('pdBox').classList.toggle('hidden',k!=='bloom');$('pphBox').classList.toggle('hidden',k!=='records')};
+  {collect:()=>({kind:$('pk').value,what:document.querySelector('input[name=pw]:checked').value,group:$('pg').value,order:$('po').value,photos:$('pph').checked,qr:$('pqr').checked,from:$('pd1').value,to:$('pd2').value})});
+ const sync=()=>{const k=$('pk').value;const own=['blank','due','cal','wish','shows'].includes(k);$('pwBox').classList.toggle('hidden',own);$('poBox').classList.toggle('hidden',own||k==='bloom');$('pdBox').classList.toggle('hidden',k!=='bloom');$('pphBox').classList.toggle('hidden',k!=='records');$('pqrBox').classList.toggle('hidden',k!=='labels')};
  $('pk').onchange=sync;sync();
  const v=await pr;if(!v)return;
  if(v.kind==='blank'){openPrint(blankSheet());return}
- if(v.kind==='due'){printDue();return}if(v.kind==='cal'){printCal();return}if(v.kind==='wish'){printWish();return}
+ if(v.kind==='due'){printDue();return}if(v.kind==='cal'){printCal();return}if(v.kind==='wish'){printWish();return}if(v.kind==='shows'){printShows();return}
  const statusOf={all:'living',group:'living',dead:'deceased',gone:'gone'};
  let list=v.what==='view'?currentView():S.orchids.filter(o=>o.status===statusOf[v.what]);
  if(v.what==='group')list=list.filter(o=>((o.group||'').trim()||'No group')===v.group);
@@ -1127,8 +1305,7 @@ async function printMenu(){
    html=head('Bloom report',`${esc(who)} · ${esc(fmtDate(v.from)||'start')} – ${esc(fmtDate(v.to)||'today')} · ${n} orchid${n===1?'':'s'} bloomed, ${rows.length} entr${rows.length===1?'y':'ies'}`)+
     (rows.length?`<table><thead><tr><th>Date</th><th>Orchid</th><th>Group</th><th>Details</th></tr></thead><tbody>${rows.map(([e,o])=>`<tr><td style="white-space:nowrap">${esc(fmtDate(e.date))}</td><td><b>${esc(displayName(o))}</b></td><td>${esc(o.group)}</td><td>${esc(e.text)}</td></tr>`).join('')}</tbody></table>`:'<p>No blooms were logged in those dates.</p>');
   }else if(v.kind==='labels'){
-   html=`<style>.labs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.lab{border:1px dashed #aaa;padding:8px 10px;min-height:1in;break-inside:avoid;page-break-inside:avoid}.lab b{display:block;font-size:15px;font-family:'Playfair Display',Georgia,serif;line-height:1.15}.lab span{display:block;font-size:12px;color:#444}</style>`+
-    head(who,`${list.length} label${list.length>1?'s':''} · cut along the dashed lines`)+`<div class="labs">${sections.flatMap(s=>s[1]).map(o=>`<div class="lab"><b>${esc(displayName(o))}</b>${o.group?`<span>${esc(o.group)}${o.section?' · '+esc(o.section):''}</span>`:''}${o.acquired?`<span>Since ${esc(fmtDate(o.acquired))}</span>`:''}</div>`).join('')}</div>`;
+   await printLabels(sections.flatMap(x=>x[1]),who,v.qr);return;
   }else if(v.kind==='care'){
    html=head(`Care cheat sheet: ${who}`,`${list.length} orchid${list.length>1?'s':''} · ${esc(sortTxt)}`);
    for(const [g,os] of sections)html+=secHead(g,os.length)+`<table><thead><tr><th>Name</th>${showG?'<th>Group</th>':''}<th>Where</th><th>Light</th><th>Water</th><th>Fertilizer</th><th>Temperature</th><th>Rest</th></tr></thead><tbody>${os.map(o=>`<tr><td><b>${esc(displayName(o))}</b></td>${showG?`<td>${esc(o.group)}</td>`:''}<td>${esc([o.location,o.tempRange,o.lightLevel].filter(Boolean).join(', '))}</td><td>${esc(o.light)}</td><td>${esc(o.water)}</td><td>${esc(o.fertilizer)}</td><td>${esc(o.temperature)}</td><td>${esc(o.rest)}</td></tr>`).join('')}</tbody></table>`;
@@ -1168,7 +1345,8 @@ $('fTemp').onchange=e=>{S.temp=e.target.value;renderList()};
 $('fSort').onchange=e=>{S.sort=e.target.value;renderList()};
 $('addBtn').onclick=()=>S.tab==='wish'?editWish({}):openEdit(null);
 $('tabWish').onclick=()=>{S.tab='wish';renderList()};
-$('careBtn').onclick=()=>openCare();$('bloomBtn').onclick=()=>openBlooms();$('timeBtn').onclick=()=>openAllPhotos();$('pnBack').onclick=()=>S.panelBack?S.panelBack():backToList();
+$('scanBtn').onclick=scanMenu;$('showBtn').onclick=()=>openShows();$('dashBtn').onclick=()=>openDash();$('careBtn').onclick=()=>openCare();
+$('eTag').onclick=()=>pickPhoto().then(f=>tagInto(f));$('bloomBtn').onclick=()=>openBlooms();$('timeBtn').onclick=()=>openAllPhotos();$('pnBack').onclick=()=>S.panelBack?S.panelBack():backToList();
 $('menuBtn').onclick=menu;
 $('printBtn').onclick=printMenu;
 $('pvClose').onclick=()=>{document.body.classList.remove('pv-open');window.scrollTo(0,0)};
@@ -1201,14 +1379,15 @@ async function start(){
  $('sub').textContent='Loading your orchids…';
  if(!getKey()){const k=await askKey();setKey(k)}
  const at=loadCache();if(at){renderList();$('sub').textContent+=' · updating…'}
- try{await load();renderList();maybeOfferImport()}
+ try{await load();renderList();maybeOfferImport();openHash()}
  catch(e){
-  if(!e.badKey&&at){S.offline=true;setOffline(at);renderList();return}
+  if(!e.badKey&&at){S.offline=true;setOffline(at);renderList();openHash();return}
   if(e.badKey){setKey('');const k=await askKey('That passphrase didn’t match. Please try again.');setKey(k);return start()}
   $('sub').textContent='Could not reach your orchid records. Check the internet connection.';
   $('grid').innerHTML=`<div class="empty" style="grid-column:1/-1"><p>Couldn’t load your orchids.</p><button class="primary" id="retry">Try again</button></div>`;$('retry').onclick=start}
 }
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.addEventListener('hashchange',()=>openHash());
 start();
 }
 

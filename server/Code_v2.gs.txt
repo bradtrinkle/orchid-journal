@@ -35,6 +35,10 @@ const PHOTO_COLS = ['Photo ID','Orchid ID','Orchid name','Photo date','Caption',
 const WISH_TAB = 'Wish list';
 const WISH_COLS = { id: 'ID', name: 'Name', group: 'Group', grex: 'Species / grex', cultivar: 'Cultivar', parentage: 'Parentage', priority: 'How much I want it',
   source: 'Where to find it', price: 'Price', link: 'Web link', notes: 'Notes', status: 'Status', orchidId: 'Orchid ID (once I got it)', added: 'Added', updated: 'Last updated' };
+const SHOW_TAB = 'Shows';
+const SHOW_COLS = { id: 'ID', orchidId: 'Orchid ID', orchidName: 'Orchid name', show: 'Show', date: 'Date', place: 'Place', cls: 'Class', result: 'Result', points: 'Points', awardNo: 'Award number',
+  flowers: 'Flowers', buds: 'Buds', spikes: 'Spikes', spread: 'Natural spread (cm)', dorsal: 'Dorsal sepal (cm)', petal: 'Petals (cm)', lateral: 'Lateral sepals (cm)', lip: 'Lip (cm)',
+  comments: 'Judges\' comments and notes', status: 'Status', added: 'Added', updated: 'Last updated' };
 const ROUTINE_TAB = 'Care routines';
 const ROUTINE_COLS = { id: 'ID', scope: 'For', value: 'Which one', waterGrow: 'Water every (days)', waterRest: 'Water every (days, rest season)', feedGrow: 'Fertilize every (days)', feedRest: 'Fertilize every (days, rest season)',
   restFrom: 'Rest season from (month)', restTo: 'Rest season to (month)', repotMonths: 'Repot every (months)', lastWatered: 'Last watered', lastFed: 'Last fertilized', status: 'Status', updated: 'Last updated' };
@@ -64,7 +68,7 @@ function doPost(e) {
     const fns = { ping: function () { return true; }, getAll: getAll, saveOrchid: saveOrchid, moveOrchid: moveOrchid,
       addPhoto: addPhoto, updatePhotos: updatePhotos, removePhoto: removePhoto, getImages: getImages, backupNow: backupNow,
       importFromV1: importFromV1, v1Summary: v1Summary,
-      saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, saveRoutine: saveRoutine, setLocation: setLocation, setCareOff: setCareOff, careHistory: careHistory };
+      saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, saveRoutine: saveRoutine, setLocation: setLocation, setCareOff: setCareOff, saveShow: saveShow, readTag: readTag, careHistory: careHistory };
     if (!fns[req.fn]) throw new Error('Unknown action');
     out = { ok: true, result: fns[req.fn].apply(null, req.args || []) };
   } catch (err) {
@@ -80,7 +84,7 @@ function setup() {
   Logger.log('Photos folder: ' + info.photosUrl);
 }
 
-const SETUP_VERSION = 'v2-3';  // bump when tabs or columns are added
+const SETUP_VERSION = 'v2-4';  // bump when tabs or columns are added
 // Version 1's spreadsheet. Version 2 only ever READS it (importFromV1); it never writes to it.
 const V1_SHEET_ID = '__V1_SHEET_ID__';
 
@@ -103,6 +107,7 @@ function setup_() {
   Object.keys(TAB).forEach(function (st) { ensureTab_(ss, TAB[st], FIELDS_BY_TAB[st].map(function (f) { return COLS[f]; }), st === 'trash' ? '#777777' : st === 'deceased' ? '#5b5b5b' : st === 'gone' ? '#a3215f' : '#5b2a5e'); });
   ensureTab_(ss, PHOTO_TAB, PHOTO_COLS, '#2f6b3e');
   ensureTab_(ss, WISH_TAB, Object.keys(WISH_COLS).map(function (k) { return WISH_COLS[k]; }), '#b8860b');
+  ensureTab_(ss, SHOW_TAB, Object.keys(SHOW_COLS).map(function (k) { return SHOW_COLS[k]; }), '#8a4b0f');
   ensureTab_(ss, ROUTINE_TAB, Object.keys(ROUTINE_COLS).map(function (k) { return ROUTINE_COLS[k]; }), '#2b6a8a');
   ensureTab_(ss, CARE_TAB, CARE_COLS, '#2b6a8a');
   if (!props.getProperty('CAL_CODE')) props.setProperty('CAL_CODE', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
@@ -244,7 +249,7 @@ function getAll() {
         caption: str_(r[hm.idx['Caption']]), thumb: str_(r[hm.idx['Thumbnail ID']]), added: str_(r[hm.idx['Added']]) });
     });
   }
-  return { v: 3, routines: routines_(ss), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
+  return { v: 4, canRead: typeof Drive !== 'undefined', shows: listTab_(ss.getSheetByName(SHOW_TAB), SHOW_COLS).filter(function (x) { return x.status !== 'removed'; }), routines: routines_(ss), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
     photosUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'),
     backupsUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('BACKUP_FOLDER') };
 }
@@ -458,6 +463,34 @@ function saveWish(w) {
   });
 }
 
+/* ---------------- show and judging records ---------------- */
+// One row per orchid per show. Removed ones stay in the spreadsheet, marked "removed".
+function saveShow(w) {
+  ready_();
+  return withLock_(function () {
+    const sh = ss_().getSheetByName(SHOW_TAB);
+    w.updated = now_(); w.status = w.status || 'active'; if (findRow_(sh, w.id) < 0) w.added = today_();
+    return saveRow_(sh, SHOW_COLS, w);
+  });
+}
+
+/* ---------------- read the words on a plant tag ---------------- */
+// Google Drive turns the picture into a temporary document, we read its text, and the document goes to Drive's trash.
+function readTag(b64) {
+  ready_();
+  if (typeof Drive === 'undefined') throw new Error('Tag reading is not switched on yet');
+  const root = PropertiesService.getScriptProperties().getProperty('ROOT_FOLDER');
+  const doc = Drive.Files.create({ name: 'Tag scan (temporary)', mimeType: 'application/vnd.google-apps.document', parents: [root] },
+    Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', 'tag.jpg'), { ocrLanguage: 'en', fields: 'id' });
+  try { return exportText_(doc.id); }
+  finally { try { DriveApp.getFileById(doc.id).setTrashed(true); } catch (e) {} }
+}
+function exportText_(id) {
+  const x = Drive.Files.export(id, 'text/plain', { alt: 'media' });
+  const t = typeof x === 'string' ? x : x && x.getDataAsString ? x.getDataAsString() : x && x.getBlob ? x.getBlob().getDataAsString() : String(x);
+  return t.replace(/^\uFEFF/, '').replace(/\r/g, '').trim();
+}
+
 /* ---------------- care reminders ---------------- */
 // Changes a few columns for several living orchids at once. change(obj) returns {field: value}.
 function editLiving_(ids, change) {
@@ -626,7 +659,9 @@ function careCalendar_() {
         const d = days[x.on] = days[x.on] || {}; const g = d[k] = d[k] || {}; const who = p.routine && k !== 'repot' ? names[p.routine] : '';
         (g[who] = g[who] || []).push(nm + (o.location && !who ? ' (' + o.location + ')' : ''));
         if (k === 'repot') break;
-        x = careNext(p, addDays(x.on, 1), x.on);
+        let y = null;
+        if (p.skip && p.routine) { const q = {}; Object.keys(p).forEach(function (f) { q[f] = p[f]; }); q.skip = ''; y = careNext(q, from); p.skip = ''; }
+        x = y && y.on > x.on ? y : careNext(p, addDays(x.on, 1), x.on);   // a plant put off once rejoins its routine
       }
     });
   });
