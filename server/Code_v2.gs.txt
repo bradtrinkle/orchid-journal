@@ -486,9 +486,20 @@ function readTag(b64) {
   finally { try { DriveApp.getFileById(doc.id).setTrashed(true); } catch (e) {} }
 }
 function exportText_(id) {
-  const x = Drive.Files.export(id, 'text/plain', { alt: 'media' });
-  const t = typeof x === 'string' ? x : x && x.getDataAsString ? x.getDataAsString() : x && x.getBlob ? x.getBlob().getDataAsString() : String(x);
-  return t.replace(/^\uFEFF/, '').replace(/\r/g, '').trim();
+  let t = '';
+  try {
+    const x = Drive.Files.export(id, 'text/plain', { alt: 'media' });
+    t = typeof x === 'string' ? x : x && x.getDataAsString ? x.getDataAsString() : String(x);
+  } catch (e) {
+    // Apps Script reports a successful plain-text answer as an error whose message is the text itself, one character per byte.
+    const m = String(e && e.message || '').match(/Response Code: 200\. Message: ([\s\S]*)$/);
+    if (!m) throw e;
+    t = m[1].replace(/\.$/, '');
+    let bytes = true; const b = [];
+    for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); if (c > 255) { bytes = false; break; } b.push(c > 127 ? c - 256 : c); }
+    if (bytes) t = Utilities.newBlob(b).getDataAsString('UTF-8');
+  }
+  return t.replace(/^\uFEFF/, '').replace(/^[_\s]+/, '').replace(/\r/g, '').trim();
 }
 
 /* ---------------- care reminders ---------------- */
