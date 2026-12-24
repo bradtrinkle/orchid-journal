@@ -67,7 +67,6 @@ function doPost(e) {
     if (!APP_PASSPHRASE || req.key !== APP_PASSPHRASE) { Utilities.sleep(1500); throw new Error('Wrong passphrase'); }
     const fns = { ping: function () { return true; }, getAll: getAll, saveOrchid: saveOrchid, moveOrchid: moveOrchid,
       addPhoto: addPhoto, updatePhotos: updatePhotos, removePhoto: removePhoto, getImages: getImages, backupNow: backupNow,
-      importFromV1: importFromV1, v1Summary: v1Summary,
       saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, saveRoutine: saveRoutine, setLocation: setLocation, setCareOff: setCareOff, saveShow: saveShow, readTag: readTag, lookupRHS: lookupRHS, careHistory: careHistory };
     if (!fns[req.fn]) throw new Error('Unknown action');
     out = { ok: true, result: fns[req.fn].apply(null, req.args || []) };
@@ -360,7 +359,7 @@ function weeklyBackup() {
 }
 function backupNow() { weeklyBackup(); return true; }
 
-/* ---------------- Version 1 -> Version 2 import (read-only on Version 1) ---------------- */
+/* ---------------- Version 1 -> Version 2 import (used on 23 Dec 2026 when Version 2 became the main app; the app can no longer call it) ---------------- */
 function v1Summary() {
   const v1 = SpreadsheetApp.openById(V1_SHEET_ID); const out = {};
   v1.getSheets().forEach(function (sh) { out[sh.getName()] = Math.max(0, sh.getLastRow() - 1); });

@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" href="../icon-192.png">
-<title>Orchid Journal V2</title>
+<title>Orchid Journal</title>
 <meta name="description" content="A personal orchid collection record: care, blooms, repotting, pests, photos, and a deceased file.">
 <meta name="theme-color" content="#3d1a40">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,7 +70,7 @@ header{background:var(--plum);color:#fff;padding:calc(env(safe-area-inset-top) +
 <header>
  <div class="wrap">
   <div class="top">
-   <div><h1>Orchid Journal <small style="display:inline;font-size:15px;color:#f3c6df;vertical-align:middle">Version 2 preview</small></h1><small id="sub">Loading…</small></div>
+   <div><h1>Orchid Journal</h1><small id="sub">Loading…</small></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="menu" id="ownBtn">Do I own this?</button><button class="menu" id="scanBtn">Scan</button><button class="menu r3" id="careBtn">Care</button><button class="menu" id="bloomBtn">Blooms</button><button class="menu" id="timeBtn">Photos</button><button class="menu r4" id="showBtn">Shows</button><button class="menu" id="dashBtn">Dashboard</button><button class="menu" id="helpBtn" aria-label="Help">Help</button><button class="menu" id="printBtn">Print</button><button class="menu" id="menuBtn">Spreadsheet</button></div>
   </div>
   <div class="tabs" role="tablist">
@@ -339,6 +339,7 @@ const STATUS_OF={'Collection':'living','Deceased':'deceased','Sold or given away
 
 /* ---------- server calls ---------- */
 // Where the data lives: the Google Apps Script web app in the owner's Google account.
+const BASE=/\/v2\/[^/]*$/.test(location.pathname)?'../':'./';
 const API_URL='https://script.google.com/macros/s/AKfycbylY6oYNs4M0bD9bQ-K9sBCRGoSCgDOVxoMaT7DEp-EgsJvMSJafpX2hlDYgn0J43A0/exec';
 const KEY_NAME='orchid-journal-passphrase:'+API_URL;
 const getKey=()=>{try{return localStorage.getItem(KEY_NAME)||''}catch(e){return ''}};
@@ -693,19 +694,18 @@ async function cancelEdit(){
 async function menu(){
  const a=(u,t)=>u?`<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:'';
  await dialog(`<h2>Where everything is kept</h2><p>Every orchid is saved in your Google account the moment you tap Save. The spreadsheet has tabs for the collection, deceased, sold or given away, trash, photos, wish list, shows, care routines and care log, and your photos are in a Google Drive folder. A dated copy of the spreadsheet is also saved every Sunday.</p>
-  <div class="stack">${a(S.links.sheet,'Open the spreadsheet')}${a(S.links.photos,'Open the photos folder')}${a(S.links.backups,'Open the weekly backups')}${S.srv>=3?`<button class="ghost" data-v="loc" id="locBtn">Set the location of several orchids…</button><button class="ghost" data-v="care" id="careSw">${S.careOff?'Turn care reminders on':'Turn care reminders off'}</button>`:''}<button class="ghost" data-v="import" id="impBtn">Copy my data from Version 1…</button><button class="ghost" data-v="backup" id="bkNow">Make a backup copy now</button></div>
+  <div class="stack">${a(S.links.sheet,'Open the spreadsheet')}${a(S.links.photos,'Open the photos folder')}${a(S.links.backups,'Open the weekly backups')}${S.srv>=3?`<button class="ghost" data-v="loc" id="locBtn">Set the location of several orchids…</button><button class="ghost" data-v="care" id="careSw">${S.careOff?'Turn care reminders on':'Turn care reminders off'}</button>`:''}${a(BASE+'v1/','See the old version (look only)')}<button class="ghost" data-v="backup" id="bkNow">Make a backup copy now</button></div>
   <div class="btns"><button class="primary" data-v="cancel">Close</button></div>`);
 }
-document.addEventListener('click',async e=>{if(e.target.id==='locBtn'){setTimeout(()=>openLocations(backToList),0);return}if(e.target.id==='careSw'){setTimeout(()=>switchCare(!S.careOff),0);return}if(e.target.id==='impBtn'){setTimeout(importV1,0);return}if(e.target.id==='bkNow'){try{await busy('Copying…',()=>api('backupNow'));toast('Backup copy saved to Google Drive')}catch(err){toast(failMsg(err),5000)}}},true);
+document.addEventListener('click',async e=>{if(e.target.id==='locBtn'){setTimeout(()=>openLocations(backToList),0);return}if(e.target.id==='careSw'){setTimeout(()=>switchCare(!S.careOff),0);return}if(e.target.id==='bkNow'){try{await busy('Copying…',()=>api('backupNow'));toast('Backup copy saved to Google Drive')}catch(err){toast(failMsg(err),5000)}}},true);
 
 /* ---------- help (update this whenever the app changes) ---------- */
 const HELP_UPDATED='December 23, 2026';
 const HELP_ALL=[
- ['v2','What’s new in Version 2',`<ul><li><b>Full orchid names:</b> species or grex, cultivar and parentage, with links to look the plant up in the RHS Orchid Register and AOS OrchidPro.</li>
+ ['new','What’s new in this version',`<ul><li><b>Full orchid names:</b> species or grex, cultivar and parentage, with links to look the plant up in the RHS Orchid Register and AOS OrchidPro.</li>
   <li><b>Where it grows:</b> location, temperature range (cool, intermediate, warm) and light level. Filter, sort and print by location.</li>
   <li><b>Do I own this?</b> One tap at a show tells you whether you already have a plant, or had it before.</li>
   <li><b>Works without a connection</b> for looking things up.</li>
-  <li><b>Copy my data from Version 1</b> (under Spreadsheet) brings in your real collection. Version 1 is never changed.</li>
   <li><b>Fills itself in:</b> type a full name and the parts sort themselves out. A new orchid copies its care from similar ones.</li>
   <li class="r3"><b>Care:</b> record watering or fertilizing for all your orchids at once from one date. Reminders are optional.</li>
   <li><b>Blooms:</b> what's in bloom, what to expect next, and a bloom calendar.</li>
@@ -714,7 +714,7 @@ const HELP_ALL=[
   <li class="r4"><b>Shows:</b> entries, ribbons, AOS awards, points and measurements.</li>
   <li><b>Dashboard:</b> your collection in numbers.</li>
   <li><b>Photo timeline:</b> watch a plant change over time, with two photos side by side.</li></ul>
-  <div class="tip">This is a preview. Keep using Version 1 for your real records until you decide to switch.</div>`],
+  <div class="tip">All your orchids and photos came across from the old version. You can still look at it: tap <b>Spreadsheet</b>, then <b>See the old version</b>. It can’t be changed any more.</div>`],
  ['care','Recording watering and fertilizing',`<ul><li>Tap <b>Care</b>. Pick the date, choose <b>All my orchids</b>, a location or a group, tick <b>Watered</b>, <b>Fertilized</b> or both, and tap <b>✓ Record</b>. Every orchid's record is filled in for you.</li>
   <li>Skipped a few? Open <b>Leave some out</b> and untick them. <b>Undo</b> takes back the last one you recorded.</li>
   <li>Did it a few days ago? Change the date first.</li>
@@ -824,18 +824,6 @@ async function ownSearch(pre){
  $('ownq').oninput=run;run();setTimeout(()=>$('ownq')?.focus(),50);await pr;
 }
 $('ownBtn').onclick=()=>ownSearch();
-
-/* ---------- copy data from Version 1 ---------- */
-async function importV1(){
- let sum;try{sum=await busy('Checking Version 1…',()=>api('v1Summary'))}catch(e){toast(failMsg(e).replace('Not saved','Could not reach Version 1'),5000);return}
- const c=k=>sum[k]||0;
- if(!await confirmBox('Copy from Version 1?',`Step 1 of 2. Version 1 has ${c('Collection')} in the collection, ${c('Deceased')} deceased, ${c('Sold or given away')} sold or given away, ${c('Trash')} in Trash and ${c('Photos')} photos. These will be copied into Version 2. Version 1 is only read, never changed.`,'Continue'))return;
- if(!await confirmBox('Update Version 2 from Version 1?',S.srv<2?'Step 2 of 2. Everything currently in Version 2 is replaced by this copy (a backup of Version 2 is saved first).':'Step 2 of 2. Version 1’s entries replace the same boxes and logs in Version 2, so a bloom or note typed only in Version 2 for one of those orchids is replaced. Full names, locations, care routines, the wish list, and orchids you added only in Version 2 are kept. A backup of Version 2 is saved first.','Copy now','danger'))return;
- try{const r=await busy('Copying your orchids…',()=>api('importFromV1'));await load();S.tab='living';renderList();show('listView');
-  {const n=r['Collection']||0,ph=r['Photos']||0;toast(`Copied ${n} orchid${n===1?'':'s'} and ${ph} photo${ph===1?'':'s'} from Version 1`,5000)}}catch(e){toast(failMsg(e).replace('Not saved','Copy failed'),6000)}
-}
-function maybeOfferImport(){if(!S.orchids.length&&!S._offered){S._offered=1;
- $('grid').innerHTML=`<div class="empty" style="grid-column:1/-1">${LEAF_SVG}<p>Version 2 is empty. Copy your orchids from Version 1 to try it with your real collection. Version 1 isn't changed.</p><button class="primary" id="impNow">Copy my orchids from Version 1</button></div>`;$('impNow').onclick=importV1}}
 
 /* ---------- bloom stages and patterns ---------- */
 const STAGES=['In spike','In bloom','Finished blooming'];
@@ -1110,8 +1098,9 @@ function openAllPhotos(n=60){const by=new Map(S.orchids.filter(o=>o.status!=='tr
  wireGo(()=>openAllPhotos(n));if($('moreP'))$('moreP').onclick=()=>{const y=window.scrollY;openAllPhotos(n+60);window.scrollTo(0,y)}}
 
 /* ---------- scanning: pot labels (QR) and plant tags ---------- */
-const libs={};function loadLib(n){return libs[n]??=new Promise((res,rej)=>{const t=document.createElement('script');t.src='lib/'+n+'.js';t.onload=res;t.onerror=()=>{delete libs[n];rej(new Error('Not connected'))};document.head.append(t)})}
-const LABEL_URL=new URL('../o/',location.href.split('#')[0].split('?')[0]).href;
+// this same app is served at the main address and, for icons made during the trial, at /v2/
+const libs={};function loadLib(n){return libs[n]??=new Promise((res,rej)=>{const t=document.createElement('script');t.src=BASE+'lib/'+n+'.js';t.onload=res;t.onerror=()=>{delete libs[n];rej(new Error('Not connected'))};document.head.append(t)})}
+const LABEL_URL=new URL(BASE+'o/',location.href.split('#')[0].split('?')[0]).href;
 function pickPhoto(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>res(i.files[0]||null);i.click()})}
 function codeToId(t){const m=String(t||'').match(/\/o\/?(?:index\.html)?#(.+)$/)||String(t||'').match(/#o=(.+)$/);if(!m)return'';try{return decodeURIComponent(m[1])}catch(e){return m[1]}}
 function openHash(){const m=location.hash.match(/^#o=(.+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);goCode(codeToId('#o='+m[1]))}
@@ -1473,7 +1462,7 @@ async function start(){
  $('sub').textContent='Loading your orchids…';
  if(!getKey()){const k=await askKey();setKey(k)}
  const at=loadCache();if(at){renderList();$('sub').textContent+=' · updating…'}
- try{await load();renderList();maybeOfferImport();openHash()}
+ try{await load();renderList();openHash()}
  catch(e){
   if(!e.badKey&&at){S.offline=true;setOffline(at);renderList();openHash();return}
   if(e.badKey){setKey('');const k=await askKey('That passphrase didn’t match. Please try again.');setKey(k);return start()}

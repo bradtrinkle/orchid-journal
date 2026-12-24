@@ -44,6 +44,7 @@ function doPost(e) {
     const fns = { ping: function () { return true; }, getAll: getAll, saveOrchid: saveOrchid, moveOrchid: moveOrchid,
       addPhoto: addPhoto, updatePhotos: updatePhotos, removePhoto: removePhoto, getImages: getImages, backupNow: backupNow };
     if (!fns[req.fn]) throw new Error('Unknown action');
+    if (LOCKED && ['ping', 'getAll', 'getImages', 'backupNow'].indexOf(req.fn) < 0) throw new Error('the app has been updated. Close it completely, open it again, and add this there.');
     out = { ok: true, result: fns[req.fn].apply(null, req.args || []) };
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
@@ -58,6 +59,8 @@ function setup() {
   Logger.log('Photos folder: ' + info.photosUrl);
 }
 
+// true = the old version can be looked at but never changed
+const LOCKED = __LOCKED__;
 const SETUP_VERSION = '3';  // bump when tabs or columns are added
 
 function ready_() {
