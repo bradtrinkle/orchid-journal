@@ -31,7 +31,7 @@ const FIELDS_BY_TAB = {
   gone:     BASE_FIELDS.slice(0,3).concat(['goneDate','goneHow','goneTo','gonePrice','goneNote'], BASE_FIELDS.slice(3), TAIL_FIELDS),
   trash:    BASE_FIELDS.slice(0,3).concat(['deletedOn','prevStatus','diedDate','diedCause','goneDate','goneHow','goneTo','gonePrice','goneNote'], BASE_FIELDS.slice(3), TAIL_FIELDS)
 };
-const PHOTO_COLS = ['Photo ID','Orchid ID','Orchid name','Photo date','Caption','Thumbnail ID','Open photo','Added'];
+const PHOTO_COLS = ['Photo ID','Orchid ID','Orchid name','Photo date','Caption','Thumbnail ID','Open photo','Added','Upload ID'];
 const WISH_TAB = 'Wish list';
 const WISH_COLS = { id: 'ID', name: 'Name', group: 'Group', grex: 'Species / grex', cultivar: 'Cultivar', parentage: 'Parentage', priority: 'How much I want it',
   source: 'Where to find it', price: 'Price', link: 'Web link', notes: 'Notes', status: 'Status', orchidId: 'Orchid ID (once I got it)', added: 'Added', updated: 'Last updated' };
@@ -89,7 +89,7 @@ function setup() {
   Logger.log('Photos folder: ' + info.photosUrl);
 }
 
-const SETUP_VERSION = 'v2-6';  // bump when tabs or columns are added
+const SETUP_VERSION = 'v2-7';  // bump when tabs or columns are added
 // Version 1's spreadsheet. Version 2 only ever READS it (importFromV1); it never writes to it.
 const V1_SHEET_ID = '__V1_SHEET_ID__';
 
@@ -289,29 +289,35 @@ function rev_(o, fields) {
 }
 function stamp_(kind, list) { const f = kindFields_(kind); list.forEach(function (x) { x.rev = rev_(x, f); }); return list; }
 // Dated entries from both devices. One she deleted stays deleted, one logged on both appears once.
-function mergeLog_(was, mine, now) {
+// tried: what this same pop-up sent before, when no answer came back. It may or may not have been saved.
+function mergeLog_(was, mine, now, tried) {
   const tidy = function (l) { return textToLog_(logToText_(l)); }; const key = function (e) { return e.date + '\n' + e.text.trim(); };
   was = tidy(was); mine = tidy(mine); now = tidy(now);
   if (logToText_(was) === logToText_(now)) return mine;
   const count = function (l) { const m = {}; l.forEach(function (e) { const k = key(e); m[k] = (m[k] || 0) + 1; }); return m; };
-  const b = count(was), m = count(mine), c = count(now), want = {};
+  const b = count(was), m = count(mine), c = count(now), want = {}; const t = (tried || []).map(function (l) { return count(tidy(l)); });
   Object.keys(Object.assign({}, b, m, c)).forEach(function (k) {
-    const B = b[k] || 0, M = m[k] || 0, C = c[k] || 0;
+    let B = b[k] || 0; const M = m[k] || 0, C = c[k] || 0;
+    t.forEach(function (x) { const n = x[k] || 0; if (n > M) B = Math.max(B, n); else if (n < M) B = Math.min(B, n); });
     want[k] = M === B ? C : C === B ? M : M > B && C > B ? Math.max(M, C) : M < B && C < B ? Math.min(M, C) : Math.max(0, C + M - B);
   });
   return now.concat(mine).filter(function (e) { const k = key(e); if (!want[k]) return false; want[k]--; return true; });
 }
 // cur: in the spreadsheet now. o: what this device sent. base: what this device started from.
 // Gives back the record to keep, plus any box that both devices changed.
-function reconcile_(cur, o, base, fields) {
+function reconcile_(cur, o, base, fields, tried) {
+  tried = [].concat(tried || []);
   const out = Object.assign({}, cur); const clash = []; let old = false;
   const sent = fields.filter(function (k) { return o[k] !== undefined; });
   if (!base && ((o.rev && o.rev === rev_(cur, fields)) || (sent.length === 1 && sent[0] === 'status'))) base = cur;   // an older app, but nothing has changed since it loaded
   if (base) {
     sent.forEach(function (k) {
       const mine = plain_(k, o[k]), was = plain_(k, base[k]), now = plain_(k, cur[k]);
-      if (mine === was || mine === now) return;
-      if (isLog_(k)) { out[k] = mergeLog_(base[k], o[k], cur[k]); return; }
+      if (mine === now) return;
+      const before = tried.filter(function (t) { return t[k] !== undefined; });
+      if (isLog_(k)) { if (mine !== was || before.some(function (t) { return plain_(k, t[k]) !== mine; })) out[k] = mergeLog_(base[k], o[k], cur[k], before.map(function (t) { return t[k]; })); return; }
+      if (now !== was && before.some(function (t) { return plain_(k, t[k]) === now; })) { out[k] = isText_(o[k]); return; }   // that was her own earlier try
+      if (mine === was) return;
       if (now === was || SOFT.indexOf(k) >= 0) { out[k] = isText_(o[k]); return; }
       if (k === 'mainPhoto' && !mine) return;
       clash.push({ key: k, typed: mine, was: was, now: now });
@@ -373,12 +379,12 @@ function orchidLabel_(o) { return o.name || [o.group, o.grex, o.cultivar].filter
 const PHOTO_KEYS = { date: 'Photo date', caption: 'Caption' };
 
 // base: the orchid as this device had it before she changed anything
-function saveOrchid(o, base) {
+function saveOrchid(o, base, tried) {
   ready_();
   return withLock_(function () {
     const ss = ss_(); let at = locate_(ss, o.id); let held = false;
     if (at) {
-      const cur = readOrchid_(at); const r = reconcile_(cur, o, base, EDIT_FIELDS);
+      const cur = readOrchid_(at); const r = reconcile_(cur, o, base, EDIT_FIELDS, tried);
       if (r.old) r.clash = newOnly_(ss, 'orchid', o.id, r.clash);
       setAside_(ss, 'orchid', o.id, orchidLabel_(cur), COLS, r.clash); held = r.clash.length > 0;
       if (r.old) throw new Error(OLD_APP);
@@ -396,13 +402,13 @@ function saveOrchid(o, base) {
   });
 }
 // the same care for wishes, shows and routines
-function saveKind_(kind, w, base) {
+function saveKind_(kind, w, base, tried) {
   ready_();
   return withLock_(function () {
     const K = KIND[kind]; const ss = ss_(); const sh = ss.getSheetByName(K.tab); const fields = kindFields_(kind);
     const cur = listTab_(sh, K.cols).filter(function (x) { return x.id === String(w.id); })[0]; let put, held = false;
     if (cur) {
-      const r = reconcile_(cur, w, base, fields);
+      const r = reconcile_(cur, w, base, fields, tried);
       const called = cur.name || cur.orchidName || cur.value || [cur.group, cur.grex].filter(Boolean).join(' ');
       if (r.old) r.clash = newOnly_(ss, kind, w.id, r.clash);
       setAside_(ss, kind, w.id, called, K.cols, r.clash); held = r.clash.length > 0;
@@ -454,6 +460,7 @@ function moveOrchid(id, to, extra) {
     if (!at) throw new Error('That orchid could not be found.');
     const hm = headerMap_(at.sh);
     const o = rowToObj_(at.sh.getRange(at.row, 1, 1, hm.list.length).getValues()[0], hm, at.status);
+    if (to === 'trash' && at.status === 'trash') return o;       // already there: a second try after a lost answer
     extra = extra || {};
     if (to === 'deceased' && (extra.diedDate || extra.diedCause)) { o.diedDate = extra.diedDate || today_(); o.diedCause = extra.diedCause || ''; }
     if (to === 'deceased' && !o.diedDate) o.diedDate = today_();
@@ -471,17 +478,30 @@ function moveOrchid(id, to, extra) {
   });
 }
 
+// p.up: a code the app makes for each picture, so sending it again after a lost answer can't add it twice
+function uploaded_(up) {
+  if (!up) return null;
+  const sh = ss_().getSheetByName(PHOTO_TAB); const n = sh.getLastRow(); if (n < 2) return null;
+  const x = headerMap_(sh).idx; const at = sh.getRange(2, x['Upload ID'] + 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); }).indexOf(String(up));
+  if (at < 0) return null;
+  const v = sh.getRange(at + 2, 1, 1, sh.getLastColumn()).getValues()[0]; const g = function (h) { return str_(v[x[h]]); };
+  return { id: g('Photo ID'), orchidId: g('Orchid ID'), date: g('Photo date'), caption: g('Caption'), thumb: g('Thumbnail ID'), added: g('Added') };
+}
 function addPhoto(p) {
+  ready_();
+  const done = uploaded_(p.up); if (done) return done;
   const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'));
   const safe = String(p.orchidName || 'orchid').replace(/[^\w\- ]+/g, '').slice(0, 60);
   const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HHmmss');
   const full = folder.createFile(Utilities.newBlob(Utilities.base64Decode(p.full), 'image/jpeg', safe + ' ' + stamp + '.jpg'));
   const thumb = folder.createFile(Utilities.newBlob(Utilities.base64Decode(p.thumb), 'image/jpeg', safe + ' ' + stamp + ' (small).jpg'));
   const rec = { id: full.getId(), orchidId: p.orchidId, date: p.date || today_(), caption: p.caption || '', thumb: thumb.getId(), added: now_() };
-  withLock_(function () {
-    addRow_(ss_().getSheetByName(PHOTO_TAB), [rec.id, rec.orchidId, p.orchidName || '', rec.date, rec.caption, rec.thumb, full.getUrl(), rec.added]);
+  return withLock_(function () {
+    const first = uploaded_(p.up); if (first) return first;            // the first try finished while this one was uploading
+    const sh = ss_().getSheetByName(PHOTO_TAB); const v = { 'Photo ID': rec.id, 'Orchid ID': rec.orchidId, 'Orchid name': p.orchidName, 'Photo date': rec.date, 'Caption': rec.caption, 'Thumbnail ID': rec.thumb, 'Open photo': full.getUrl(), 'Added': rec.added, 'Upload ID': p.up };
+    addRow_(sh, headerMap_(sh).list.map(function (h) { return v[h] == null ? '' : v[h]; }));
+    return rec;
   });
-  return rec;
 }
 
 // each: { id, date, caption, was: { date, caption } }
@@ -638,11 +658,11 @@ function saveRow_(sh, cols, w) {
   return w;
 }
 // status: 'wanted' | 'got' | 'removed'. Rows are never deleted.
-function saveWish(w, base) { return saveKind_('wish', w, base); }
+function saveWish(w, base, tried) { return saveKind_('wish', w, base, tried); }
 
 /* ---------------- show and judging records ---------------- */
 // One row per orchid per show. Removed ones stay in the spreadsheet, marked "removed".
-function saveShow(w, base) { return saveKind_('show', w, base); }
+function saveShow(w, base, tried) { return saveKind_('show', w, base, tried); }
 
 /* ---------------- read the words on a plant tag ---------------- */
 // Google Drive turns the picture into a temporary document, we read its text, and the document goes to Drive's trash.
@@ -750,7 +770,7 @@ function setSkip_(o, kind, until) {
 }
 function routines_(ss) { return listTab_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS).filter(function (r) { return r.status !== 'removed'; }); }
 // A routine covers a location, a group or the whole collection. Removed ones stay in the spreadsheet, marked "removed".
-function saveRoutine(r, base) { return saveKind_('routine', r, base); }     // Last watered and last fertilized are changed only by the care buttons
+function saveRoutine(r, base, tried) { return saveKind_('routine', r, base, tried); }     // Last watered and last fertilized are changed only by the care buttons
 function setLocation(ids, location) {
   ready_();
   return withLock_(function () { return editLiving_(ids.map(String), function (o) { const c = { location: String(location || '').trim() }; keepPast_(ss_(), 'orchid', o.id, orchidLabel_(o), COLS, o, c, ['location']); return c; }); });
@@ -759,12 +779,19 @@ function setLocation(ids, location) {
 function setCareOff(off) { PropertiesService.getScriptProperties().setProperty('CARE_OFF', off ? 'yes' : ''); return !!off; }
 
 // kind: 'water' | 'feed'. routineId: one routine or a list, when the whole routine was done. later: orchids left out of it, to ask about again on "again".
-function logCare(ids, kind, date, routineId, later, again) {
+// code: made by the app for each time she records care, so a second try after a lost answer isn't logged twice
+function logCare(ids, kind, date, routineId, later, again, code) {
   ready_();
   const f = LAST_FIELD[kind]; if (!f) throw new Error('Unknown kind of care');
   return withLock_(function () {
-    const batch = Utilities.getUuid(); const log = []; const what = kind === 'water' ? 'Watered' : 'Fertilized'; const ss = ss_(); const routines = [];
+    const batch = String(code || Utilities.getUuid()); const log = []; const what = kind === 'water' ? 'Watered' : 'Fertilized'; const ss = ss_(); const routines = [];
     date = date || today_(); ids = ids.map(String); later = (later || []).map(String);
+    if (code) {
+      const cs = ss.getSheetByName(CARE_TAB); const cn = cs.getLastRow(); const top = Math.max(2, cn - 1999);
+      if (cn >= 2 && cs.getRange(top, 2, cn - top + 1, 1).getValues().some(function (r) { return String(r[0]) === batch; })) {
+        const rs = routines_(ss); return { batch: batch, orchids: editLiving_(ids.concat(later), function () { return {}; }), routine: rs[0] || null, routines: rs };
+      }
+    }
     const done = editLiving_(ids.concat(later), function (o) {
       if (ids.indexOf(o.id) < 0) {
         log.push([Utilities.getUuid(), batch, date, o.id, o.name || o.grex, 'Left out', o.careSkip || '', '', now_()]);
