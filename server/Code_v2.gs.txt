@@ -232,7 +232,10 @@ function locate_(ss, id) {
   return null;
 }
 // Every write goes through here. Marked as plain text first, or Google turns "3/4" into a date and "$25.00" into 25.
-function put_(range, rows) { return range.setNumberFormat('@').setValues(rows); }
+// The apostrophe in front is Sheets' own mark for "this is text"; it isn't stored, and it protects names like 'Red' and text that starts with =.
+function put_(range, rows) {
+  return range.setNumberFormat('@').setValues(rows.map(function (r) { return r.map(function (v) { v = str_(v); return v === '' ? '' : "'" + v; }); }));
+}
 function addRow_(sh, row) { const n = sh.getLastRow() + 1; room_(sh, n); put_(sh.getRange(n, 1, 1, row.length), [row]); }
 function withLock_(fn) {
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
