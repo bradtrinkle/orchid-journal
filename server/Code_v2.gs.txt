@@ -45,6 +45,12 @@ const ROUTINE_COLS = { id: 'ID', scope: 'For', value: 'Which one', waterGrow: 'W
 const CARE_TAB = 'Care log';
 const CARE_COLS = ['Entry ID','Batch','Date','Orchid ID','Orchid name','What','Date before this','Undone','Logged'];
 const LOG_FIELDS = ['blooms','repots','pests'];
+// When two devices change the same box, neither is thrown away: what was typed waits here until she chooses. Rows are never deleted.
+const CHANGE_TAB = 'Changes to check';
+const CHANGE_COLS = { id: 'ID', status: 'Status', name: 'Name', field: 'Box', typed: 'What was typed', now: 'In the app at the time', was: 'Before either change', when: 'When', what: 'Kind', refId: 'Record ID', key: 'Box ID' };
+// Whatever a box held before it was changed. Also how old text from an out-of-date device is told apart from something new.
+const PAST_TAB = 'Earlier versions';
+const PAST_COLS = ['Until','Name','Box','What it said','Kind','Record ID','Box ID'];
 
 /* ---------------- web API (the app's screens live on GitHub Pages) ---------------- */
 // The passphrase each device enters once. Change it here, Save, then Deploy > Manage deployments > Edit > New version.
@@ -67,7 +73,7 @@ function doPost(e) {
     if (!APP_PASSPHRASE || req.key !== APP_PASSPHRASE) { Utilities.sleep(1500); throw new Error('Wrong passphrase'); }
     const fns = { ping: function () { return true; }, getAll: getAll, saveOrchid: saveOrchid, moveOrchid: moveOrchid,
       addPhoto: addPhoto, updatePhotos: updatePhotos, removePhoto: removePhoto, getImages: getImages, backupNow: backupNow,
-      saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, saveRoutine: saveRoutine, setLocation: setLocation, setCareOff: setCareOff, saveShow: saveShow, readTag: readTag, lookupRHS: lookupRHS, careHistory: careHistory };
+      saveWish: saveWish, logCare: logCare, undoCare: undoCare, skipCare: skipCare, setSchedule: setSchedule, saveRoutine: saveRoutine, setLocation: setLocation, setCareOff: setCareOff, saveShow: saveShow, readTag: readTag, lookupRHS: lookupRHS, careHistory: careHistory, settleChange: settleChange };
     if (!fns[req.fn]) throw new Error('Unknown action');
     out = { ok: true, result: fns[req.fn].apply(null, req.args || []) };
   } catch (err) {
@@ -83,7 +89,7 @@ function setup() {
   Logger.log('Photos folder: ' + info.photosUrl);
 }
 
-const SETUP_VERSION = 'v2-5';  // bump when tabs or columns are added
+const SETUP_VERSION = 'v2-6';  // bump when tabs or columns are added
 // Version 1's spreadsheet. Version 2 only ever READS it (importFromV1); it never writes to it.
 const V1_SHEET_ID = '__V1_SHEET_ID__';
 
@@ -109,6 +115,8 @@ function setup_() {
   ensureTab_(ss, SHOW_TAB, Object.keys(SHOW_COLS).map(function (k) { return SHOW_COLS[k]; }), '#8a4b0f');
   ensureTab_(ss, ROUTINE_TAB, Object.keys(ROUTINE_COLS).map(function (k) { return ROUTINE_COLS[k]; }), '#2b6a8a');
   ensureTab_(ss, CARE_TAB, CARE_COLS, '#2b6a8a');
+  ensureTab_(ss, CHANGE_TAB, Object.keys(CHANGE_COLS).map(function (k) { return CHANGE_COLS[k]; }), '#c0392b');
+  ensureTab_(ss, PAST_TAB, PAST_COLS, '#777777');
   if (!props.getProperty('CAL_CODE')) props.setProperty('CAL_CODE', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
   const first = ss.getSheetByName('Sheet1');
   if (first && ss.getSheets().length > 1) ss.deleteSheet(first);
@@ -225,7 +233,7 @@ function locate_(ss, id) {
 }
 function withLock_(fn) {
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  try { return fn(); } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }   // written for real before the next device gets its turn
 }
 
 /* ---------------- API used by the app ---------------- */
@@ -236,7 +244,7 @@ function getAll() {
     const sh = ss.getSheetByName(TAB[st]); const n = sh.getLastRow(); if (n < 2) return;
     const hm = headerMap_(sh);
     sh.getRange(2, 1, n - 1, hm.list.length).getValues().forEach(function (r) {
-      if (String(r[hm.idx['ID']]).trim()) orchids.push(rowToObj_(r, hm, st));
+      if (String(r[hm.idx['ID']]).trim()) { const o = rowToObj_(r, hm, st); o.rev = rev_(o, EDIT_FIELDS); orchids.push(o); }
     });
   });
   const ps = ss.getSheetByName(PHOTO_TAB); const pn = ps.getLastRow(); const photos = [];
@@ -248,32 +256,188 @@ function getAll() {
         caption: str_(r[hm.idx['Caption']]), thumb: str_(r[hm.idx['Thumbnail ID']]), added: str_(r[hm.idx['Added']]) });
     });
   }
-  return { v: 6, rhythm: rhythm_(ss), canRead: typeof Drive !== 'undefined', shows: listTab_(ss.getSheetByName(SHOW_TAB), SHOW_COLS).filter(function (x) { return x.status !== 'removed'; }), routines: routines_(ss), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: wishes_(ss), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
+  return { v: 7, changes: waiting_(ss), rhythm: rhythm_(ss), canRead: typeof Drive !== 'undefined', shows: stamp_('show', listTab_(ss.getSheetByName(SHOW_TAB), SHOW_COLS).filter(function (x) { return x.status !== 'removed'; })), routines: stamp_('routine', routines_(ss)), careOff: PropertiesService.getScriptProperties().getProperty('CARE_OFF') === 'yes', wishes: stamp_('wish', wishes_(ss)), calCode: PropertiesService.getScriptProperties().getProperty('CAL_CODE'), orchids: orchids, photos: photos, sheetUrl: ss.getUrl(),
     photosUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'),
     backupsUrl: 'https://drive.google.com/drive/folders/' + PropertiesService.getScriptProperties().getProperty('BACKUP_FOLDER') };
 }
 
-function saveOrchid(o) {
+/* ---------------- saving without erasing another device's changes ---------------- */
+// Boxes the edit screens can change. Everything else (dates of care, how it left, dates added) is only changed by its own button.
+const EDIT_FIELDS = BASE_FIELDS.filter(function (k) { return k !== 'id'; }).concat(['registered'], SCHED_FIELDS, ['mainPhoto']);
+const KIND = {
+  wish: { tab: WISH_TAB, cols: WISH_COLS, fixed: ['id','updated','added'] },
+  show: { tab: SHOW_TAB, cols: SHOW_COLS, fixed: ['id','updated','added'] },
+  routine: { tab: ROUTINE_TAB, cols: ROUTINE_COLS, fixed: ['id','updated','lastWatered','lastFed'] }
+};
+const SOFT = ['status','orchidId','orchidName'];                  // filled in by the app, never typed
+const OLD_APP = 'Close the app completely and open it again, because it was out of date. What you typed was set aside and will be waiting for you. Any new photos need adding again.';
+function kindFields_(kind) { return Object.keys(KIND[kind].cols).filter(function (k) { return KIND[kind].fixed.indexOf(k) < 0; }); }
+function isLog_(k) { return LOG_FIELDS.indexOf(k) >= 0; }
+function plain_(k, v) { return isLog_(k) ? logToText_(textToLog_(logToText_(v))) : String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim(); }
+// A fingerprint of the record's contents. "Last updated" only counts minutes, so it can't show whether something changed.
+function rev_(o, fields) {
+  const t = JSON.stringify(fields.map(function (k) { return plain_(k, o[k]); })); let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (b >>> 0).toString(36) + (a >>> 0).toString(36);
+}
+function stamp_(kind, list) { const f = kindFields_(kind); list.forEach(function (x) { x.rev = rev_(x, f); }); return list; }
+// Dated entries from both devices. One she deleted stays deleted, one logged on both appears once.
+function mergeLog_(was, mine, now) {
+  const tidy = function (l) { return textToLog_(logToText_(l)); }; const key = function (e) { return e.date + '\n' + e.text.trim(); };
+  was = tidy(was); mine = tidy(mine); now = tidy(now);
+  if (logToText_(was) === logToText_(now)) return mine;
+  const count = function (l) { const m = {}; l.forEach(function (e) { const k = key(e); m[k] = (m[k] || 0) + 1; }); return m; };
+  const b = count(was), m = count(mine), c = count(now), want = {};
+  Object.keys(Object.assign({}, b, m, c)).forEach(function (k) {
+    const B = b[k] || 0, M = m[k] || 0, C = c[k] || 0;
+    want[k] = M === B ? C : C === B ? M : M > B && C > B ? Math.max(M, C) : M < B && C < B ? Math.min(M, C) : Math.max(0, C + M - B);
+  });
+  return now.concat(mine).filter(function (e) { const k = key(e); if (!want[k]) return false; want[k]--; return true; });
+}
+// cur: in the spreadsheet now. o: what this device sent. base: what this device started from.
+// Gives back the record to keep, plus any box that both devices changed.
+function reconcile_(cur, o, base, fields) {
+  const out = Object.assign({}, cur); const clash = []; let old = false;
+  const sent = fields.filter(function (k) { return o[k] !== undefined; });
+  if (!base && ((o.rev && o.rev === rev_(cur, fields)) || (sent.length === 1 && sent[0] === 'status'))) base = cur;   // an older app, but nothing has changed since it loaded
+  if (base) {
+    sent.forEach(function (k) {
+      const mine = plain_(k, o[k]), was = plain_(k, base[k]), now = plain_(k, cur[k]);
+      if (mine === was || mine === now) return;
+      if (isLog_(k)) { out[k] = mergeLog_(base[k], o[k], cur[k]); return; }
+      if (now === was || SOFT.indexOf(k) >= 0) { out[k] = isText_(o[k]); return; }
+      if (k === 'mainPhoto' && !mine) return;
+      clash.push({ key: k, typed: mine, was: was, now: now });
+    });
+    return { out: out, clash: clash, old: false };
+  }
+  // An older app that may be out of date. It can't say what was changed on purpose, so nothing is overwritten.
+  sent.forEach(function (k) {
+    const mine = plain_(k, o[k]), now = plain_(k, cur[k]); if (mine === now) return;
+    if (k === 'mainPhoto') { if (!now || now.indexOf('new-') === 0) out[k] = o[k]; return; }
+    old = true; if (!mine || SOFT.indexOf(k) >= 0) return;
+    if (isLog_(k)) {
+      const have = textToLog_(now).map(function (e) { return e.date + '\n' + e.text; });
+      const extra = textToLog_(mine).filter(function (e) { return have.indexOf(e.date + '\n' + e.text) < 0; });
+      if (extra.length) clash.push({ key: k, typed: logToText_(extra), was: '', now: now });
+    } else clash.push({ key: k, typed: mine, was: '', now: now });
+  });
+  return { out: old ? Object.assign({}, cur) : out, clash: clash, old: old };
+}
+// before and after: the record's boxes. Keeps anything that was replaced or removed.
+function keepPast_(ss, what, refId, name, labels, before, after, fields) {
+  const rows = []; const add = function (k, t) { if (t) rows.push([now_(), name || '', labels[k], t, what, String(refId), k]); };
+  fields.forEach(function (k) {
+    if (SOFT.indexOf(k) >= 0 || after[k] === undefined) return; const a = plain_(k, before[k]), b = plain_(k, after[k]); if (a === b) return;
+    if (!isLog_(k)) { add(k, a); return; }
+    const left = textToLog_(b).map(function (e) { return e.date + '\n' + e.text; });
+    add(k, logToText_(textToLog_(a).filter(function (e) { const i = left.indexOf(e.date + '\n' + e.text); if (i < 0) return true; left.splice(i, 1); return false; })));
+  });
+  if (!rows.length) return;
+  const sh = ss.getSheetByName(PAST_TAB); room_(sh, sh.getLastRow() + rows.length);
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, PAST_COLS.length).setValues(rows);
+}
+// Drops what an out-of-date device merely still had on its screen: text this box held earlier, or an entry since removed.
+function newOnly_(ss, what, refId, clash) {
+  if (!clash.length) return clash;
+  const past = readTab_(ss.getSheetByName(PAST_TAB)).rows.filter(function (r) { return r[4] === what && r[5] === String(refId); });
+  return clash.filter(function (c) {
+    const mine = past.filter(function (r) { return r[6] === c.key; }).map(function (r) { return r[3]; });
+    if (!isLog_(c.key)) return mine.indexOf(c.typed) < 0;
+    const gone = {}; mine.forEach(function (t) { textToLog_(t).forEach(function (e) { gone[e.date + '\n' + e.text] = true; }); });
+    c.typed = logToText_(textToLog_(c.typed).filter(function (e) { return !gone[e.date + '\n' + e.text]; }));
+    return !!c.typed;
+  });
+}
+function isText_(v) { return v == null ? '' : v; }
+function waiting_(ss) { return listTab_(ss.getSheetByName(CHANGE_TAB), CHANGE_COLS).filter(function (c) { return c.status === 'waiting'; }); }
+function setAside_(ss, what, refId, name, labels, clash) {
+  if (!clash.length) return;
+  const have = waiting_(ss); const sh = ss.getSheetByName(CHANGE_TAB);
+  clash.forEach(function (c) {
+    if (have.some(function (h) { return h.what === what && h.refId === String(refId) && h.key === c.key && h.typed === c.typed; })) return;
+    room_(sh, sh.getLastRow() + 1);
+    saveRow_(sh, CHANGE_COLS, { id: Utilities.getUuid(), status: 'waiting', name: name || '', field: labels[c.key], typed: c.typed, now: c.now, was: c.was, when: now_(), what: what, refId: String(refId), key: c.key });
+  });
+}
+function readOrchid_(at) { const hm = headerMap_(at.sh); return rowToObj_(at.sh.getRange(at.row, 1, 1, hm.list.length).getValues()[0], hm, at.status); }
+function writeOrchid_(at, o) { const hm = headerMap_(at.sh); at.sh.getRange(at.row, 1, 1, hm.list.length).setValues([objToRow_(o, hm)]); }
+function orchidLabel_(o) { return o.name || [o.group, o.grex, o.cultivar].filter(Boolean).join(' '); }
+const PHOTO_KEYS = { date: 'Photo date', caption: 'Caption' };
+
+// base: the orchid as this device had it before she changed anything
+function saveOrchid(o, base) {
+  ready_();
   return withLock_(function () {
-    const ss = ss_();
-    o.updated = now_();
-    const at = locate_(ss, o.id);
+    const ss = ss_(); let at = locate_(ss, o.id); let held = false;
     if (at) {
-      const hm = headerMap_(at.sh);
-      const keep = rowToObj_(at.sh.getRange(at.row, 1, 1, hm.list.length).getValues()[0], hm, at.status);
-      ['diedDate','diedCause','prevStatus','deletedOn','created','goneDate','goneHow','goneTo','gonePrice','goneNote'].forEach(function (k) { if (o[k] == null || o[k] === '') o[k] = keep[k]; });
-      Object.keys(COLS).forEach(function (k) { if (o[k] === undefined) o[k] = keep[k]; });           // an older screen never blanks a newer column
-      ['lastWatered','lastFed','careSkip'].forEach(function (k) { o[k] = keep[k]; });                  // only the care buttons change these
-      at.sh.getRange(at.row, 1, 1, hm.list.length).setValues([objToRow_(o, hm)]);
-      o.status = at.status;
+      const cur = readOrchid_(at); const r = reconcile_(cur, o, base, EDIT_FIELDS);
+      if (r.old) r.clash = newOnly_(ss, 'orchid', o.id, r.clash);
+      setAside_(ss, 'orchid', o.id, orchidLabel_(cur), COLS, r.clash); held = r.clash.length > 0;
+      if (r.old) throw new Error(OLD_APP);
+      if (rev_(r.out, EDIT_FIELDS) !== rev_(cur, EDIT_FIELDS)) { keepPast_(ss, 'orchid', o.id, orchidLabel_(cur), COLS, cur, r.out, EDIT_FIELDS); r.out.updated = now_(); writeOrchid_(at, r.out); }
+      if (r.out.name !== cur.name) renamePhotos_(ss, o.id, r.out.name);
     } else {
-      o.created = o.created || now_();
-      const sh = ss.getSheetByName(TAB.living); const hm = headerMap_(sh);
-      sh.appendRow(objToRow_(o, hm));
-      o.status = 'living';
+      o.updated = now_(); o.created = o.created || now_();
+      const sh = ss.getSheetByName(TAB.living);
+      sh.appendRow(objToRow_(o, headerMap_(sh)));
+      at = locate_(ss, o.id);
     }
-    renamePhotos_(ss, o.id, o.name);
-    return o;
+    const saved = readOrchid_(at);                                  // exactly what the spreadsheet now holds
+    saved.rev = rev_(saved, EDIT_FIELDS); if (held) saved.held = waiting_(ss);
+    return saved;
+  });
+}
+// the same care for wishes, shows and routines
+function saveKind_(kind, w, base) {
+  ready_();
+  return withLock_(function () {
+    const K = KIND[kind]; const ss = ss_(); const sh = ss.getSheetByName(K.tab); const fields = kindFields_(kind);
+    const cur = listTab_(sh, K.cols).filter(function (x) { return x.id === String(w.id); })[0]; let put, held = false;
+    if (cur) {
+      const r = reconcile_(cur, w, base, fields);
+      const called = cur.name || cur.orchidName || cur.value || [cur.group, cur.grex].filter(Boolean).join(' ');
+      if (r.old) r.clash = newOnly_(ss, kind, w.id, r.clash);
+      setAside_(ss, kind, w.id, called, K.cols, r.clash); held = r.clash.length > 0;
+      if (r.old) throw new Error(OLD_APP);
+      keepPast_(ss, kind, w.id, called, K.cols, cur, r.out, fields);
+      put = { id: cur.id }; fields.forEach(function (k) { put[k] = r.out[k]; });
+    } else {
+      put = { id: w.id }; fields.forEach(function (k) { put[k] = w[k]; });
+      put.status = put.status || (kind === 'wish' ? 'wanted' : 'active'); if (K.cols.added) put.added = today_();
+    }
+    put.updated = now_();
+    const saved = saveRow_(sh, K.cols, put); saved.rev = rev_(saved, fields); if (held) saved.held = waiting_(ss);
+    return saved;
+  });
+}
+// She has looked at both versions. value: what the box should hold, or null to keep what the app has. seen: what the app showed her.
+function settleChange(id, value, seen) {
+  ready_();
+  return withLock_(function () {
+    const ss = ss_(); const c = waiting_(ss).filter(function (x) { return x.id === id; })[0]; const out = {};
+    if (c) {
+      const at = c.what === 'orchid' ? locate_(ss, c.refId) : null; const sh = c.what === 'photo' ? ss.getSheetByName(PHOTO_TAB) : KIND[c.what] ? ss.getSheetByName(KIND[c.what].tab) : null;
+      const row = sh ? findRow_(sh, c.refId) : -1; const pcol = c.what === 'photo' ? headerMap_(sh).idx[PHOTO_KEYS[c.key]] + 1 : 0;
+      const cur = at ? readOrchid_(at) : c.what === 'photo' ? (row > 0 ? {} : null) : row > 0 ? listTab_(sh, KIND[c.what].cols).filter(function (x) { return x.id === c.refId; })[0] : null;
+      if (cur && pcol) cur[c.key] = str_(sh.getRange(row, pcol).getValue());
+      let did = 'kept what the app had';
+      if (!cur) did = 'record no longer there';
+      else if (value !== null && value !== undefined) {
+        if (plain_(c.key, cur[c.key]) !== plain_(c.key, isLog_(c.key) ? textToLog_(seen) : seen)) return { again: true, all: getAll() };   // it changed again while she was choosing
+        const before = Object.assign({}, cur); const labels = at ? COLS : pcol ? PHOTO_KEYS : KIND[c.what].cols;
+        if (isLog_(c.key)) cur[c.key] = mergeLog_([], textToLog_(value), cur[c.key]); else cur[c.key] = String(value);
+        keepPast_(ss, c.what, c.refId, c.name, labels, before, cur, [c.key]);
+        cur.updated = now_(); did = plain_(c.key, cur[c.key]) === c.typed ? 'used what was typed' : 'kept both';
+        if (at) { writeOrchid_(at, cur); if (c.key === 'name') renamePhotos_(ss, c.refId, cur.name); }
+        else if (pcol) sh.getRange(row, pcol).setValue(cur[c.key]);
+        else { const u = { id: c.refId, updated: now_() }; u[c.key] = cur[c.key]; saveRow_(sh, KIND[c.what].cols, u); }
+      }
+      saveRow_(ss.getSheetByName(CHANGE_TAB), CHANGE_COLS, { id: c.id, status: did });
+    }
+    out.all = getAll();
+    return out;
   });
 }
 
@@ -314,15 +478,30 @@ function addPhoto(p) {
   return rec;
 }
 
+// each: { id, date, caption, was: { date, caption } }
 function updatePhotos(list) {
+  ready_();
   return withLock_(function () {
-    const sh = ss_().getSheetByName(PHOTO_TAB); const n = sh.getLastRow(); if (n < 2) return true;
-    const ids = sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); });
+    const ss = ss_(); const sh = ss.getSheetByName(PHOTO_TAB); const now = []; let old = false, held = false;
+    const hm = headerMap_(sh);
     (list || []).forEach(function (p) {
-      const i = ids.indexOf(String(p.id)); if (i < 0) return;
-      sh.getRange(i + 2, 4, 1, 2).setValues([[p.date || '', p.caption || '']]);
+      const r = findRow_(sh, p.id); if (r < 0) return;
+      const row = sh.getRange(r, 1, 1, hm.list.length).getValues()[0]; const clash = []; const cur = { id: String(p.id) };
+      Object.keys(PHOTO_KEYS).forEach(function (k) {
+        const i = hm.idx[PHOTO_KEYS[k]]; const have = plain_(k, str_(row[i])), mine = plain_(k, p[k]); cur[k] = have;
+        if (p[k] === undefined || mine === have) return;
+        const was = p.was ? plain_(k, p.was[k]) : null;
+        if (was === mine) return;
+        if (p.was ? was === have : !have) { const a = {}, b = {}; a[k] = have; b[k] = mine; keepPast_(ss, 'photo', p.id, str_(row[hm.idx['Orchid name']]), PHOTO_KEYS, a, b, [k]); sh.getRange(r, i + 1).setValue(mine); cur[k] = mine; return; }
+        if (!p.was) { old = true; if (!mine) return; }
+        clash.push({ key: k, typed: mine, was: was || '', now: have });
+      });
+      const fresh = p.was ? clash : newOnly_(ss, 'photo', p.id, clash);
+      if (fresh.length) { held = true; setAside_(ss, 'photo', p.id, str_(row[hm.idx['Orchid name']]), PHOTO_KEYS, fresh); }
+      now.push(cur);
     });
-    return true;
+    if (old) throw new Error(OLD_APP);
+    return { photos: now, held: held ? waiting_(ss) : null };
   });
 }
 
@@ -453,25 +632,11 @@ function saveRow_(sh, cols, w) {
   return w;
 }
 // status: 'wanted' | 'got' | 'removed'. Rows are never deleted.
-function saveWish(w) {
-  ready_();
-  return withLock_(function () {
-    const sh = ss_().getSheetByName(WISH_TAB);
-    w.updated = now_(); w.status = w.status || 'wanted'; if (findRow_(sh, w.id) < 0) w.added = today_();
-    return saveRow_(sh, WISH_COLS, w);
-  });
-}
+function saveWish(w, base) { return saveKind_('wish', w, base); }
 
 /* ---------------- show and judging records ---------------- */
 // One row per orchid per show. Removed ones stay in the spreadsheet, marked "removed".
-function saveShow(w) {
-  ready_();
-  return withLock_(function () {
-    const sh = ss_().getSheetByName(SHOW_TAB);
-    w.updated = now_(); w.status = w.status || 'active'; if (findRow_(sh, w.id) < 0) w.added = today_();
-    return saveRow_(sh, SHOW_COLS, w);
-  });
-}
+function saveShow(w, base) { return saveKind_('show', w, base); }
 
 /* ---------------- read the words on a plant tag ---------------- */
 // Google Drive turns the picture into a temporary document, we read its text, and the document goes to Drive's trash.
@@ -579,17 +744,10 @@ function setSkip_(o, kind, until) {
 }
 function routines_(ss) { return listTab_(ss.getSheetByName(ROUTINE_TAB), ROUTINE_COLS).filter(function (r) { return r.status !== 'removed'; }); }
 // A routine covers a location, a group or the whole collection. Removed ones stay in the spreadsheet, marked "removed".
-function saveRoutine(r) {
-  ready_();
-  return withLock_(function () {
-    r.updated = now_(); r.status = r.status || 'active';
-    delete r.lastWatered; delete r.lastFed;                        // only the care buttons change these
-    return saveRow_(ss_().getSheetByName(ROUTINE_TAB), ROUTINE_COLS, r);
-  });
-}
+function saveRoutine(r, base) { return saveKind_('routine', r, base); }     // Last watered and last fertilized are changed only by the care buttons
 function setLocation(ids, location) {
   ready_();
-  return withLock_(function () { return editLiving_(ids.map(String), function () { return { location: String(location || '').trim() }; }); });
+  return withLock_(function () { return editLiving_(ids.map(String), function (o) { const c = { location: String(location || '').trim() }; keepPast_(ss_(), 'orchid', o.id, orchidLabel_(o), COLS, o, c, ['location']); return c; }); });
 }
 // Hides reminders everywhere. Schedules, routines and the care log are all kept.
 function setCareOff(off) { PropertiesService.getScriptProperties().setProperty('CARE_OFF', off ? 'yes' : ''); return !!off; }
@@ -649,7 +807,7 @@ function skipCare(ids, kind, until) {
 function setSchedule(ids, fields) {
   ready_();
   return withLock_(function () {
-    return editLiving_(ids.map(String), function () { const c = {}; SCHED_FIELDS.forEach(function (k) { if (fields[k] !== undefined) c[k] = String(fields[k]); }); return c; });
+    return editLiving_(ids.map(String), function (o) { const c = {}; SCHED_FIELDS.forEach(function (k) { if (fields[k] !== undefined) c[k] = String(fields[k]); }); keepPast_(ss_(), 'orchid', o.id, orchidLabel_(o), COLS, o, c, SCHED_FIELDS); return c; });
   });
 }
 // How often each orchid has really been watered and fed, from the care log: { id: { water: [usual days between, times logged], feed: [...] } }
