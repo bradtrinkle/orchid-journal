@@ -231,6 +231,9 @@ function locate_(ss, id) {
   }
   return null;
 }
+// Every write goes through here. Marked as plain text first, or Google turns "3/4" into a date and "$25.00" into 25.
+function put_(range, rows) { return range.setNumberFormat('@').setValues(rows); }
+function addRow_(sh, row) { const n = sh.getLastRow() + 1; room_(sh, n); put_(sh.getRange(n, 1, 1, row.length), [row]); }
 function withLock_(fn) {
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try { return fn(); } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }   // written for real before the next device gets its turn
@@ -336,7 +339,7 @@ function keepPast_(ss, what, refId, name, labels, before, after, fields) {
   });
   if (!rows.length) return;
   const sh = ss.getSheetByName(PAST_TAB); room_(sh, sh.getLastRow() + rows.length);
-  sh.getRange(sh.getLastRow() + 1, 1, rows.length, PAST_COLS.length).setValues(rows);
+  put_(sh.getRange(sh.getLastRow() + 1, 1, rows.length, PAST_COLS.length), rows);
 }
 // Drops what an out-of-date device merely still had on its screen: text this box held earlier, or an entry since removed.
 function newOnly_(ss, what, refId, clash) {
@@ -362,7 +365,7 @@ function setAside_(ss, what, refId, name, labels, clash) {
   });
 }
 function readOrchid_(at) { const hm = headerMap_(at.sh); return rowToObj_(at.sh.getRange(at.row, 1, 1, hm.list.length).getValues()[0], hm, at.status); }
-function writeOrchid_(at, o) { const hm = headerMap_(at.sh); at.sh.getRange(at.row, 1, 1, hm.list.length).setValues([objToRow_(o, hm)]); }
+function writeOrchid_(at, o) { const hm = headerMap_(at.sh); put_(at.sh.getRange(at.row, 1, 1, hm.list.length), [objToRow_(o, hm)]); }
 function orchidLabel_(o) { return o.name || [o.group, o.grex, o.cultivar].filter(Boolean).join(' '); }
 const PHOTO_KEYS = { date: 'Photo date', caption: 'Caption' };
 
@@ -381,7 +384,7 @@ function saveOrchid(o, base) {
     } else {
       o.updated = now_(); o.created = o.created || now_();
       const sh = ss.getSheetByName(TAB.living);
-      sh.appendRow(objToRow_(o, headerMap_(sh)));
+      addRow_(sh, objToRow_(o, headerMap_(sh)));
       at = locate_(ss, o.id);
     }
     const saved = readOrchid_(at);                                  // exactly what the spreadsheet now holds
@@ -431,7 +434,7 @@ function settleChange(id, value, seen) {
         keepPast_(ss, c.what, c.refId, c.name, labels, before, cur, [c.key]);
         cur.updated = now_(); did = plain_(c.key, cur[c.key]) === c.typed ? 'used what was typed' : 'kept both';
         if (at) { writeOrchid_(at, cur); if (c.key === 'name') renamePhotos_(ss, c.refId, cur.name); }
-        else if (pcol) sh.getRange(row, pcol).setValue(cur[c.key]);
+        else if (pcol) put_(sh.getRange(row, pcol), [[cur[c.key]]]);
         else { const u = { id: c.refId, updated: now_() }; u[c.key] = cur[c.key]; saveRow_(sh, KIND[c.what].cols, u); }
       }
       saveRow_(ss.getSheetByName(CHANGE_TAB), CHANGE_COLS, { id: c.id, status: did });
@@ -458,7 +461,7 @@ function moveOrchid(id, to, extra) {
     if (at.status === 'trash') { o.prevStatus = ''; o.deletedOn = ''; }
     o.updated = now_();
     const dest = ss.getSheetByName(TAB[to]); const dhm = headerMap_(dest);
-    dest.appendRow(objToRow_(o, dhm));          // write the new copy first…
+    addRow_(dest, objToRow_(o, dhm));          // write the new copy first…
     at.sh.deleteRow(at.row);                     // …then remove the old one
     o.status = to;
     return o;
@@ -473,7 +476,7 @@ function addPhoto(p) {
   const thumb = folder.createFile(Utilities.newBlob(Utilities.base64Decode(p.thumb), 'image/jpeg', safe + ' ' + stamp + ' (small).jpg'));
   const rec = { id: full.getId(), orchidId: p.orchidId, date: p.date || today_(), caption: p.caption || '', thumb: thumb.getId(), added: now_() };
   withLock_(function () {
-    ss_().getSheetByName(PHOTO_TAB).appendRow([rec.id, rec.orchidId, p.orchidName || '', rec.date, rec.caption, rec.thumb, full.getUrl(), rec.added]);
+    addRow_(ss_().getSheetByName(PHOTO_TAB), [rec.id, rec.orchidId, p.orchidName || '', rec.date, rec.caption, rec.thumb, full.getUrl(), rec.added]);
   });
   return rec;
 }
@@ -492,7 +495,7 @@ function updatePhotos(list) {
         if (p[k] === undefined || mine === have) return;
         const was = p.was ? plain_(k, p.was[k]) : null;
         if (was === mine) return;
-        if (p.was ? was === have : !have) { const a = {}, b = {}; a[k] = have; b[k] = mine; keepPast_(ss, 'photo', p.id, str_(row[hm.idx['Orchid name']]), PHOTO_KEYS, a, b, [k]); sh.getRange(r, i + 1).setValue(mine); cur[k] = mine; return; }
+        if (p.was ? was === have : !have) { const a = {}, b = {}; a[k] = have; b[k] = mine; keepPast_(ss, 'photo', p.id, str_(row[hm.idx['Orchid name']]), PHOTO_KEYS, a, b, [k]); put_(sh.getRange(r, i + 1), [[mine]]); cur[k] = mine; return; }
         if (!p.was) { old = true; if (!mine) return; }
         clash.push({ key: k, typed: mine, was: was || '', now: have });
       });
@@ -518,7 +521,7 @@ function renamePhotos_(ss, orchidId, name) {
   const sh = ss.getSheetByName(PHOTO_TAB); const n = sh.getLastRow(); if (n < 2) return;
   const rng = sh.getRange(2, 2, n - 1, 2); const v = rng.getValues(); let changed = false;
   v.forEach(function (r) { if (String(r[0]) === String(orchidId) && r[1] !== name) { r[1] = name; changed = true; } });
-  if (changed) rng.setValues(v);
+  if (changed) put_(rng, v);
 }
 
 function getImages(ids) {
@@ -627,7 +630,7 @@ function saveRow_(sh, cols, w) {
     if (f && w[f] !== undefined) return String(w[f] == null ? '' : w[f]);
     return keep ? str_(keep[i]) : '';
   });
-  if (r > 0) sh.getRange(r, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  if (r > 0) put_(sh.getRange(r, 1, 1, row.length), [row]); else addRow_(sh, row);
   Object.keys(cols).forEach(function (k) { w[k] = row[hm.idx[cols[k]]] || ''; });
   return w;
 }
@@ -733,7 +736,7 @@ function editLiving_(ids, change) {
   });
   Object.keys(touched).forEach(function (k) {
     const i = hm.idx[COLS[k]];
-    sh.getRange(2, i + 1, rows.length, 1).setValues(rows.map(function (r) { return [str_(r[i])]; }));
+    put_(sh.getRange(2, i + 1, rows.length, 1), rows.map(function (r) { return [str_(r[i])]; }));
   });
   return done;
 }
@@ -777,7 +780,7 @@ function logCare(ids, kind, date, routineId, later, again) {
     });
     const sh = ss.getSheetByName(CARE_TAB);
     if (log.length) room_(sh, sh.getLastRow() + log.length);
-    if (log.length) sh.getRange(sh.getLastRow() + 1, 1, log.length, CARE_COLS.length).setValues(log);
+    if (log.length) put_(sh.getRange(sh.getLastRow() + 1, 1, log.length, CARE_COLS.length), log);
     return { batch: batch, orchids: done, routine: routines[0] || null, routines: routines };
   });
 }
